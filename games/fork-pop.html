@@ -12,7 +12,10 @@
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;overflow:hidden;font-family:Fredoka,system-ui,sans-serif;color:var(--ink);background:linear-gradient(#bfe9ff,#ffe3f1);-webkit-user-select:none;user-select:none;touch-action:none}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
-#home{position:fixed;left:16px;top:16px;z-index:10;padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.75);color:var(--ink);text-decoration:none;font-weight:500;cursor:pointer}
+#topbar{position:fixed;left:16px;top:16px;z-index:10;display:flex;align-items:center;gap:8px}
+#home{padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.75);color:var(--ink);text-decoration:none;font-weight:500;cursor:pointer}
+#topbar .lang-toggle{background:rgba(255,255,255,.75);color:var(--ink);cursor:auto}
+#topbar .lang-toggle button.on{background:var(--pink);color:#fff}
 #home:hover,#home:focus-visible{background:#fff}
 #bar{position:fixed;left:0;top:0;height:6px;width:100%;background:var(--pink);transform-origin:left;pointer-events:none}
 #hud{position:fixed;top:16px;right:20px;display:flex;gap:24px;font-weight:700;font-size:clamp(18px,3vw,28px);pointer-events:none;text-shadow:0 2px 0 #fff}
@@ -31,22 +34,38 @@ button.go:active{transform:translateY(3px);box-shadow:0 1px 0 #c23a66}
 <canvas id="c"></canvas>
 <div id="bar" hidden></div>
 <div id="hud" hidden><span>🎈 <span id="score">0</span></span><span>⏱ <span id="time">60</span></span></div>
-<a id="home" href="../index.html">← Arcade</a>
+<div id="topbar"><a id="home" href="../index.html" data-i18n="home">← Arcade</a></div>
 
 <div class="overlay" id="menu"><div class="card">
   <h1>Fork Pop</h1>
-  <p>Your cursor is a fork. Balloons are rising.<br>Pop as many as you can in <b>60 seconds</b>!<br>Golden balloons are worth <b>5</b>.</p>
-  <button class="go" id="startBtn">Grab the fork</button>
+  <p data-i18n-html="intro">Your cursor is a fork. Balloons are rising.<br>Pop as many as you can in <b>60 seconds</b>!<br>Golden balloons are worth <b>5</b>.</p>
+  <button class="go" id="startBtn" data-i18n="start">Grab the fork</button>
 </div></div>
 
 <div class="overlay" id="over" hidden><div class="card">
-  <p style="margin:0">You popped</p>
+  <p style="margin:0" data-i18n="popped">You popped</p>
   <div class="big" id="final">0</div>
   <p><span id="bestLine"></span></p>
-  <button class="go" id="againBtn">Again!</button>
+  <button class="go" id="againBtn" data-i18n="again">Again!</button>
 </div></div>
 
+<script src="../lang.js"></script>
 <script>
+Lang.init({
+  en: {
+    title: 'Fork Pop', home: '← Arcade',
+    intro: 'Your cursor is a fork. Balloons are rising.<br>Pop as many as you can in <b>60 seconds</b>!<br>Golden balloons are worth <b>5</b>.',
+    start: 'Grab the fork', popped: 'You popped', again: 'Again!',
+    newBest: '★ New best! ★', best: 'Best: {n}'
+  },
+  sv: {
+    title: 'Fork Pop', home: '← Arkaden',
+    intro: 'Du har en gaffel och ballongerna stiger.<br>Smäll så många du kan på <b>60 sekunder</b>!<br>Guldballonger är värda <b>5</b>.',
+    start: 'Starta', popped: 'Du smällde', again: 'Igen!',
+    newBest: '★ Nytt rekord! ★', best: 'Rekord: {n}'
+  }
+});
+document.getElementById('topbar').appendChild(Lang.toggle());
 const ROUND = 60;
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
 const $ = id => document.getElementById(id);
@@ -135,14 +154,18 @@ function end() {
   state = 'over';
   $('hud').hidden = $('bar').hidden = true;
   $('final').textContent = score;
-  if (score > best) {
-    best = score; localStorage.setItem('forkpop-best', best);
-    $('bestLine').innerHTML = '<span class="newbest">★ New best! ★</span>';
-  } else {
-    $('bestLine').textContent = 'Best: ' + best;
-  }
+  lastWasBest = score > best;
+  if (lastWasBest) { best = score; localStorage.setItem('forkpop-best', best); }
+  renderBestLine();
   $('over').hidden = false;
 }
+let lastWasBest = false;
+function renderBestLine() {
+  const el = $('bestLine');
+  if (lastWasBest) { el.innerHTML = ''; const s = document.createElement('span'); s.className = 'newbest'; s.textContent = Lang.t('newBest'); el.appendChild(s); }
+  else el.textContent = Lang.t('best', { n: best });
+}
+Lang.onChange(renderBestLine);
 $('startBtn').onclick = start;
 $('againBtn').onclick = start;
 addEventListener('keydown', e => {

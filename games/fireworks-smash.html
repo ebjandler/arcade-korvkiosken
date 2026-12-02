@@ -28,7 +28,11 @@ button{font:inherit;font-size:16px;min-height:44px;padding:0 22px;border:0;borde
 button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #fsBtn{position:fixed;right:16px;bottom:16px;background:rgba(255,255,255,.12);color:var(--ink);font-weight:500;transition:opacity .3s}
 :fullscreen #fsBtn{opacity:0;pointer-events:none}
-#home{position:fixed;left:16px;top:16px;z-index:10;padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.12);color:var(--ink);text-decoration:none;font-weight:500}
+#topleft{position:fixed;left:16px;top:16px;z-index:10;display:flex;align-items:center;gap:10px}
+#topleft .lang-toggle{background:rgba(255,255,255,.12)}
+#topleft .lang-toggle button{color:var(--ink)}
+#topleft .lang-toggle button.on{background:#fff;color:#1a1b3a}
+#home{padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.12);color:var(--ink);text-decoration:none;font-weight:500}
 #home:hover,#home:focus-visible{background:rgba(255,255,255,.25)}
 #count{position:fixed;left:16px;bottom:16px;color:#8f96c8;font-size:14px;pointer-events:none}
 </style>
@@ -36,13 +40,31 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <body>
 <canvas id="c"></canvas>
 <div id="hint"><div class="card">
-  <h1>Press any key</h1>
-  <p>Every keystroke launches a firework and showers emojis across the night sky. Press <kbd>Esc</kbd> to leave full screen.</p>
-  <button id="startBtn">Start the show</button>
+  <h1 id="hintTitle" data-i18n="keyTitle">Press any key</h1>
+  <p id="hintBody" data-i18n-html="keyBody">Every keystroke launches a firework and showers emojis across the night sky. Press <kbd>Esc</kbd> to leave full screen.</p>
+  <button id="startBtn" data-i18n="startBtn">Start the show</button>
 </div></div>
-<a id="home" href="../index.html">← Arcade</a>
-<button id="fsBtn">Full screen</button>
+<div id="topleft"><a id="home" href="../index.html" data-i18n="home">← Arcade</a></div>
+<button id="fsBtn" data-i18n="fullscreen">Full screen</button>
 <div id="count"></div>
+<script src="../lang.js"></script>
+<script>
+Lang.init({
+  en: { title: 'Keyboard Fireworks', home: '← Arcade', fullscreen: 'Full screen', startBtn: 'Start the show',
+    keyTitle: 'Press any key',
+    keyBody: 'Every keystroke launches a firework and showers emojis across the night sky. Press <kbd>Esc</kbd> to leave full screen.',
+    tapTitle: 'Tap anywhere',
+    tapBody: 'Every tap bursts a firework right under your finger. Use lots of fingers at once!',
+    countOne: '{n} firework launched', countMany: '{n} fireworks launched' },
+  sv: { title: 'Keyboard Fireworks', home: '← Arkaden', fullscreen: 'Helskärm', startBtn: 'Starta',
+    keyTitle: 'Tryck på valfri tangent',
+    keyBody: 'Varje knapptryck skjuter upp ett fyrverkeri och strör emojis över natthimlen. Tryck på <kbd>Esc</kbd> för att lämna helskärm.',
+    tapTitle: 'Tryck var som helst',
+    tapBody: 'Varje tryck får ett fyrverkeri att smälla precis under fingret. Använd många fingrar samtidigt!',
+    countOne: '{n} fyrverkeri avfyrat', countMany: '{n} fyrverkerier avfyrade' }
+});
+document.getElementById('topleft').appendChild(Lang.toggle());
+</script>
 <script>
 {
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
@@ -164,7 +186,7 @@ function goFull(){
 }
 function fire(pos){
   hint.classList.add('gone');shots++;
-  countEl.textContent=`${shots} firework${shots===1?'':'s'} launched`;
+  renderCount();
   const n=Math.random()<.25?3:1;
   for(let i=0;i<n;i++)setTimeout(()=>launch(pos),i*120);
 }
@@ -178,7 +200,7 @@ document.getElementById('startBtn').addEventListener('click',()=>{goFull();fire(
 document.getElementById('fsBtn').addEventListener('click',goFull);
 function tap(x,y){
   hint.classList.add('gone');shots++;
-  countEl.textContent=`${shots} firework${shots===1?'':'s'} launched`;
+  renderCount();
   launchAt(x,y);
 }
 cv.addEventListener('pointerdown',e=>{
@@ -192,9 +214,12 @@ document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
 document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
 if(!document.fullscreenEnabled)document.getElementById('fsBtn').hidden=true; // e.g. iPhone: button would do nothing
 if(matchMedia('(hover: none) and (pointer: coarse)').matches){
-  document.querySelector('#hint h1').textContent='Tap anywhere';
-  document.querySelector('#hint p').textContent='Every tap bursts a firework right under your finger. Use lots of fingers at once!';
+  document.getElementById('hintTitle').dataset.i18n='tapTitle';
+  const b=document.getElementById('hintBody');delete b.dataset.i18nHtml;b.dataset.i18n='tapBody';
+  Lang.apply();
 }
+function renderCount(){if(shots)countEl.textContent=Lang.t(shots===1?'countOne':'countMany',{n:shots})}
+Lang.onChange(renderCount);
 }
 </script>
 </body>

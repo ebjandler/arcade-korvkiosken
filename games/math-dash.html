@@ -17,6 +17,10 @@ body{padding:max(10px,env(safe-area-inset-top)) 10px max(10px,env(safe-area-inse
 header{width:100%;max-width:560px;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px}
 #home{padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.12);color:var(--chalk);text-decoration:none;font-weight:500}
 #home:hover,#home:focus-visible{background:rgba(255,255,255,.22)}
+.left{display:flex;align-items:center;gap:8px}
+.left .lang-toggle{background:rgba(255,255,255,.12);color:var(--chalk)}
+.left .lang-toggle button.on{background:var(--yellow);color:var(--board2)}
+@media (max-width:420px){#home{padding:8px 10px}.left .lang-toggle button{padding:7px 8px}}
 #timer{font-size:26px;font-weight:700;color:var(--yellow);font-variant-numeric:tabular-nums}
 #count{font-size:18px;opacity:.8;font-variant-numeric:tabular-nums}
 .screen{flex:1;width:100%;max-width:560px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center}
@@ -52,22 +56,22 @@ h2{font-size:18px;font-weight:500;opacity:.85;margin-top:6px}
 <body>
 <div class="board">
   <header>
-    <a id="home" href="../index.html">← Arcade</a>
+    <div class="left" id="left"><a id="home" href="../index.html" data-i18n="home">← Arcade</a></div>
     <div id="timer" hidden>0.0</div>
     <div id="count" hidden></div>
   </header>
 
   <section class="screen" id="setup">
     <h1>Math Dash</h1>
-    <h2>Pick your sums</h2>
+    <h2 data-i18n="pick">Pick your sums</h2>
     <div class="choices" id="ops">
-      <button class="choice" data-op="+">+</button>
-      <button class="choice" data-op="-">−</button>
-      <button class="choice" data-op="*">×</button>
-      <button class="choice" data-op="/">÷</button>
-      <button class="choice small" data-op="mix">Mix all</button>
+      <button class="choice" data-op="+" data-i18n-aria="opPlus">+</button>
+      <button class="choice" data-op="-" data-i18n-aria="opMinus">−</button>
+      <button class="choice" data-op="*" data-i18n-aria="opTimes">×</button>
+      <button class="choice" data-op="/" data-i18n-aria="opDiv">÷</button>
+      <button class="choice small" data-op="mix" data-i18n="mix">Mix all</button>
     </div>
-    <h2>How many questions?</h2>
+    <h2 data-i18n="howMany">How many questions?</h2>
     <div class="choices" id="counts">
       <button class="choice" data-n="5">5</button>
       <button class="choice" data-n="10">10</button>
@@ -75,7 +79,7 @@ h2{font-size:18px;font-weight:500;opacity:.85;margin-top:6px}
       <button class="choice" data-n="30">30</button>
     </div>
     <div class="best" id="setupBest"></div>
-    <button class="go" id="start">Ready, set, GO!</button>
+    <button class="go" id="start" data-i18n="go">Ready, set, GO!</button>
   </section>
 
   <section class="screen" id="play" hidden>
@@ -86,23 +90,44 @@ h2{font-size:18px;font-weight:500;opacity:.85;margin-top:6px}
       <button>7</button><button>8</button><button>9</button>
       <button>4</button><button>5</button><button>6</button>
       <button>1</button><button>2</button><button>3</button>
-      <button class="del" data-k="del">⌫</button><button>0</button><button class="ok" data-k="ok">✓</button>
+      <button class="del" data-k="del" data-i18n-aria="del">⌫</button><button>0</button><button class="ok" data-k="ok" data-i18n-aria="ok">✓</button>
     </div>
   </section>
 
   <section class="screen" id="end" hidden>
-    <h2>Your time</h2>
+    <h2 data-i18n="yourTime">Your time</h2>
     <div class="result" id="final">0.0s</div>
-    <div class="record" id="record" hidden>★ New record! ★</div>
+    <div class="record" id="record" hidden data-i18n="record">★ New record! ★</div>
     <div class="stats" id="stats"></div>
     <div class="choices">
-      <button class="go" id="again">Go again</button>
-      <button class="go ghost" id="change">Change sums</button>
+      <button class="go" id="again" data-i18n="again">Go again</button>
+      <button class="go ghost" id="change" data-i18n="change">Change sums</button>
     </div>
   </section>
 </div>
 
+<script src="../lang.js"></script>
 <script>
+Lang.init({
+  en: {
+    title: 'Math Dash', home: '← Arcade', pick: 'Pick your sums', mix: 'Mix all', howMany: 'How many questions?',
+    go: 'Ready, set, GO!', yourTime: 'Your time', record: '★ New record! ★', again: 'Go again', change: 'Change sums',
+    opPlus: 'Plus', opMinus: 'Minus', opTimes: 'Times', opDiv: 'Divided by', del: 'Delete', ok: 'Check',
+    bestHere: 'Best for this: {t}', best: 'Best: {t}',
+    qCount: '{n} {op} questions', opMix: 'mixed', perQ: '{t} per question',
+    oops1: '1 oops', oopsN: '{n} oopses', noMistakes: 'No mistakes! 🎯'
+  },
+  sv: {
+    title: 'Math Dash', home: '← Arkaden', pick: 'Välj räknesätt', mix: 'Blanda allt', howMany: 'Hur många frågor?',
+    go: 'Starta', yourTime: 'Din tid', record: '★ Nytt rekord! ★', again: 'Kör igen', change: 'Byt räknesätt',
+    opPlus: 'Plus', opMinus: 'Minus', opTimes: 'Gånger', opDiv: 'Delat med', del: 'Radera', ok: 'Rätta',
+    bestHere: 'Ditt rekord här: {t}', best: 'Rekord: {t}',
+    qCount: '{n} {op}', opMix: 'blandade tal', perQ: '{t} per fråga',
+    oops1: '1 miss', oopsN: '{n} missar', noMistakes: 'Inga fel! 🎯',
+    'op+': 'plustal', 'op-': 'minustal', 'op*': 'gångertal', 'op/': 'divisionstal'
+  }
+});
+document.getElementById('left').appendChild(Lang.toggle());
 {
 const $ = id => document.getElementById(id);
 const SYM = { '+': '+', '-': '−', '*': '×', '/': '÷' };
@@ -113,14 +138,16 @@ let total = +localStorage.getItem('mathdash-n') || 10;
 let qs = [], qi = 0, typed = '', mistakes = 0, t0 = 0, running = false, locked = false;
 
 const bestKey = () => `mathdash-best-${op}-${total}`;
-const fmt = ms => (ms / 1000).toFixed(1) + 's';
+// Swedish writes decimals with a comma and a space before the unit: 12,3 s
+const num = x => Lang.lang === 'sv' ? x.toFixed(1).replace('.', ',') : x.toFixed(1);
+const fmt = ms => num(ms / 1000) + (Lang.lang === 'sv' ? ' s' : 's');
 
 function pick(group, attr, val) {
   document.querySelectorAll(`#${group} .choice`).forEach(b => b.classList.toggle('on', b.dataset[attr] === String(val)));
 }
 function showBest() {
   const b = +localStorage.getItem(bestKey());
-  $('setupBest').textContent = b ? `Best for this: ${fmt(b)}` : '';
+  $('setupBest').textContent = b ? Lang.t('bestHere', { t: fmt(b) }) : '';
 }
 document.querySelectorAll('#ops .choice').forEach(b => b.onclick = () => { op = b.dataset.op; localStorage.setItem('mathdash-op', op); pick('ops', 'op', op); showBest(); });
 document.querySelectorAll('#counts .choice').forEach(b => b.onclick = () => { total = +b.dataset.n; localStorage.setItem('mathdash-n', total); pick('counts', 'n', total); showBest(); });
@@ -161,7 +188,7 @@ function render() {
 }
 function tick() {
   if (!running) return;
-  $('timer').textContent = ((performance.now() - t0) / 1000).toFixed(1);
+  $('timer').textContent = num((performance.now() - t0) / 1000);
   requestAnimationFrame(tick);
 }
 
@@ -191,22 +218,30 @@ function finish() {
   running = false;
   const ms = performance.now() - t0;
   $('progress').style.width = '100%';
-  $('final').textContent = fmt(ms);
   const prev = +localStorage.getItem(bestKey());
   const isRecord = !prev || ms < prev;
   if (isRecord) localStorage.setItem(bestKey(), Math.round(ms));
   $('record').hidden = !isRecord || !prev; // no "record" fanfare on the very first try
-  const opName = op === 'mix' ? 'mixed' : SYM[op];
-  $('stats').innerHTML = '';
-  for (const line of [
-    `${total} ${opName} questions`,
-    `${(ms / 1000 / total).toFixed(1)}s per question`,
-    mistakes ? `${mistakes} oops${mistakes === 1 ? '' : 'es'}` : 'No mistakes! 🎯',
-    !isRecord ? `Best: ${fmt(prev)}` : ''
-  ]) if (line) { const d = document.createElement('div'); d.textContent = line; $('stats').appendChild(d); }
+  lastResult = { ms, prev, isRecord, op, total, mistakes };
+  renderEnd();
   show('end');
   if (isRecord && prev) [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, .2), i * 90));
 }
+
+let lastResult = null;
+function renderEnd() {
+  const r = lastResult; if (!r) return;
+  $('final').textContent = fmt(r.ms);
+  const opName = r.op === 'mix' ? Lang.t('opMix') : Lang.lang === 'sv' ? Lang.t('op' + r.op) : SYM[r.op];
+  $('stats').innerHTML = '';
+  for (const line of [
+    Lang.t('qCount', { n: r.total, op: opName }),
+    Lang.t('perQ', { t: fmt(r.ms / r.total) }),
+    r.mistakes ? (r.mistakes === 1 ? Lang.t('oops1') : Lang.t('oopsN', { n: r.mistakes })) : Lang.t('noMistakes'),
+    !r.isRecord ? Lang.t('best', { t: fmt(r.prev) }) : ''
+  ]) if (line) { const d = document.createElement('div'); d.textContent = line; $('stats').appendChild(d); }
+}
+Lang.onChange(() => { showBest(); renderEnd(); });
 
 $('start').onclick = start;
 $('again').onclick = start;

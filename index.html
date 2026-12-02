@@ -6,7 +6,7 @@
 <title>Arcade Korvkiosken</title>
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Tiny5&display=swap" rel="stylesheet">
 <style>
   :root { --pink:#ff3fa4; --cyan:#3ff6ff; --yellow:#ffe14d; --bg:#0d0221; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -57,6 +57,20 @@
   .cab h2 { font-size: 14px; color: var(--c); text-shadow: 0 0 8px var(--c); margin-bottom: 14px; }
   .cab p { font-size: 9px; line-height: 1.9; color: #ddd; }
   .cab .play { display: inline-block; margin-top: 18px; font-size: 10px; padding: 10px 14px; background: var(--c); color: #000; border-radius: 4px; }
+  h1 { line-height: 1.25; }
+  /* Press Start 2P has no proper Å and draws Ä/Ö as small letters, so Swedish text uses Tiny5 (scaled up to match) */
+  html:lang(sv) body { font-family: 'Tiny5', 'Press Start 2P', monospace; }
+  html:lang(sv) .sign small { font-size: 18px; letter-spacing: 5px; }
+  /* names and the sign keep the original font: Tiny5's capital V looks like a Y ("KORY") */
+  html:lang(sv) h1, html:lang(sv) .cab h2 { font-family: 'Press Start 2P', monospace; }
+  html:lang(sv) .tagline { font-size: 17px; line-height: 1.6; }
+  html:lang(sv) .cab p { font-size: 15px; line-height: 1.5; }
+  html:lang(sv) .cab .play { font-size: 16px; padding: 8px 16px; }
+  html:lang(sv) footer { font-size: 13px; line-height: 1.6; }
+  .lang-corner { position: fixed; top: 14px; right: 14px; z-index: 5; }
+  .lang-corner .lang-toggle { background: rgba(13,2,33,.85); border: 2px solid var(--cyan); box-shadow: 0 0 10px var(--cyan); color: var(--cyan); }
+  .lang-corner .lang-toggle button { font-family: 'Press Start 2P', monospace; font-size: 10px; padding: 8px 10px; }
+  .lang-corner .lang-toggle button.on { background: var(--cyan); color: #0d0221; }
   footer { margin-top: 56px; font-size: 8px; color: #7a6aa8; text-align: center; line-height: 2; }
   @keyframes blink { 50% { opacity: 0; } }
   @keyframes bounce { to { transform: translateY(-10px) scale(1.1); } }
@@ -65,56 +79,86 @@
 </head>
 <body>
   <div class="sign">
-    <small>★ OPEN 24/7 ★</small>
+    <small data-i18n="open">★ OPEN 24/7 ★</small>
     <h1>ARCADE<br>KORVKIOSKEN</h1>
   </div>
-  <p class="tagline">Hot dogs. High scores. No refunds.<br><span class="blink">INSERT COIN ▶</span></p>
+  <p class="tagline"><span data-i18n="tagline">Hot dogs. High scores. No refunds.</span><br><span class="blink" data-i18n="coin">INSERT COIN ▶</span></p>
 
   <main class="games">
     <a class="cab" href="games/korv-run.html" style="--c: var(--yellow)">
-      <div class="screen"><img src="assets/korv-run.svg" alt="Pixel dachshund"></div>
+      <div class="screen"><img data-i18n-alt="altRun" src="assets/korv-run.svg" alt="Pixel dachshund"></div>
       <h2>KORV RUN</h2>
-      <p>Help the sausage dog<br>leap over the stones!</p>
-      <span class="play">PRESS START</span>
+      <p data-i18n-html="descRun">Help the sausage dog<br>leap over the stones!</p>
+      <span class="play" data-i18n="start">PRESS START</span>
     </a>
     <a class="cab" href="games/fireworks-smash.html" style="--c: var(--cyan)">
-      <div class="screen"><img src="assets/fireworks-smash.svg" alt="Pixel firework"></div>
+      <div class="screen"><img data-i18n-alt="altFire" src="assets/fireworks-smash.svg" alt="Pixel firework"></div>
       <h2>FIREWORKS SMASH</h2>
-      <p>Mash the keyboard.<br>Light up the sky.</p>
-      <span class="play">PRESS START</span>
+      <p data-i18n-html="descFire">Mash the keyboard.<br>Light up the sky.</p>
+      <span class="play" data-i18n="start">PRESS START</span>
     </a>
     <a class="cab" href="games/fork-pop.html" style="--c: var(--pink)">
-      <div class="screen"><img src="assets/fork-pop.svg" alt="Pixel balloon and fork"></div>
+      <div class="screen"><img data-i18n-alt="altFork" src="assets/fork-pop.svg" alt="Pixel balloon and fork"></div>
       <h2>FORK POP</h2>
-      <p>Stab balloons with a fork.<br>60 seconds. Go!</p>
-      <span class="play">PRESS START</span>
+      <p data-i18n-html="descFork">Stab balloons with a fork.<br>60 seconds. Go!</p>
+      <span class="play" data-i18n="start">PRESS START</span>
     </a>
     <a class="cab" href="games/korv-crossing.html" style="--c: #7dff6a">
-      <div class="screen"><img src="assets/korv-crossing.svg" alt="Pixel tractor"></div>
+      <div class="screen"><img data-i18n-alt="altCross" src="assets/korv-crossing.svg" alt="Pixel tractor"></div>
       <h2>KORV CROSSING</h2>
-      <p>Get the sausage dog<br>past the tractors.</p>
-      <span class="play">PRESS START</span>
+      <p data-i18n-html="descCross">Get the sausage dog<br>past the tractors.</p>
+      <span class="play" data-i18n="start">PRESS START</span>
     </a>
     <a class="cab" href="games/letter-doodle.html" style="--c: #ffa53f">
-      <div class="screen"><img src="assets/letter-doodle.svg" alt="Pixel letter A and pencil"></div>
+      <div class="screen"><img data-i18n-alt="altLetter" src="assets/letter-doodle.svg" alt="Pixel letter A and pencil"></div>
       <h2>LETTER DOODLE</h2>
-      <p>See a letter, draw a letter.<br>Big or small!</p>
-      <span class="play">PRESS START</span>
+      <p data-i18n-html="descLetter">See a letter, draw a letter.<br>Big or small!</p>
+      <span class="play" data-i18n="start">PRESS START</span>
     </a>
     <a class="cab" href="games/math-dash.html" style="--c: #b388ff">
-      <div class="screen"><img src="assets/math-dash.svg" alt="Pixel chalkboard with sums"></div>
+      <div class="screen"><img data-i18n-alt="altMath" src="assets/math-dash.svg" alt="Pixel chalkboard with sums"></div>
       <h2>MATH DASH</h2>
-      <p>Pick your sums.<br>Beat the clock!</p>
-      <span class="play">PRESS START</span>
+      <p data-i18n-html="descMath">Pick your sums.<br>Beat the clock!</p>
+      <span class="play" data-i18n="start">PRESS START</span>
     </a>
     <a class="cab" href="games/korv-world-tour.html" style="--c: #4cc9f0">
-      <div class="screen"><img src="assets/korv-world-tour.svg" alt="Pixel globe with a map pin"></div>
-      <h2>KORV'S WORLD TOUR</h2>
-      <p>Find the country on the map.<br>Korv runs there!</p>
-      <span class="play">PRESS START</span>
+      <div class="screen"><img data-i18n-alt="altTour" src="assets/korv-world-tour.svg" alt="Pixel globe with a map pin"></div>
+      <h2 data-i18n="tourName">KORV'S WORLD TOUR</h2>
+      <p data-i18n-html="descTour">Find the country on the map.<br>Korv runs there!</p>
+      <span class="play" data-i18n="start">PRESS START</span>
     </a>
   </main>
 
-  <footer>© 2026 KORVKIOSKEN AMUSEMENTS<br>MUSTARD NOT INCLUDED</footer>
+  <footer><span data-i18n="footer1">© 2026 KORVKIOSKEN AMUSEMENTS</span><br><span data-i18n="footer2">MUSTARD NOT INCLUDED</span></footer>
+  <div class="lang-corner" id="langCorner"></div>
+
+<script src="lang.js"></script>
+<script>
+Lang.init({
+  en: {
+    title: 'Arcade Korvkiosken',
+    open: '★ OPEN 24/7 ★', tagline: 'Hot dogs. High scores. No refunds.', coin: 'INSERT COIN ▶', start: 'PRESS START',
+    descRun: 'Help the sausage dog<br>leap over the stones!', descFire: 'Mash the keyboard.<br>Light up the sky.',
+    descFork: 'Stab balloons with a fork.<br>60 seconds. Go!', descCross: 'Get the sausage dog<br>past the tractors.',
+    descLetter: 'See a letter, draw a letter.<br>Big or small!', descMath: 'Pick your sums.<br>Beat the clock!',
+    descTour: 'Find the country on the map.<br>Korv runs there!', tourName: "KORV'S WORLD TOUR",
+    altRun: 'Pixel dachshund', altFire: 'Pixel firework', altFork: 'Pixel balloon and fork', altCross: 'Pixel tractor',
+    altLetter: 'Pixel letter A and pencil', altMath: 'Pixel chalkboard with sums', altTour: 'Pixel globe with a map pin',
+    footer1: '© 2026 KORVKIOSKEN AMUSEMENTS', footer2: 'MUSTARD NOT INCLUDED'
+  },
+  sv: {
+    title: 'Arcade Korvkiosken',
+    open: '★ ÖPPET DYGNET RUNT ★', tagline: 'Varmkorv. Rekord. Inga returer.', coin: 'SÄTT IN MYNT ▶', start: 'STARTA',
+    descRun: 'Hjälp taxen att hoppa<br>över stenarna!', descFire: 'Hamra på tangenterna.<br>Lys upp himlen.',
+    descFork: 'Stick hål på ballonger med en gaffel.<br>60 sekunder. Kör!', descCross: 'Hjälp taxen förbi<br>traktorerna.',
+    descLetter: 'Se en bokstav, rita en bokstav.<br>Stor eller liten!', descMath: 'Välj räknesätt.<br>Slå klockan!',
+    descTour: 'Hitta landet på kartan.<br>Korv springer dit!', tourName: 'KORVS VÄRLDSRESA',
+    altRun: 'Pixlig tax', altFire: 'Pixligt fyrverkeri', altFork: 'Pixlig ballong och gaffel', altCross: 'Pixlig traktor',
+    altLetter: 'Pixligt A och penna', altMath: 'Pixlig griffeltavla med tal', altTour: 'Pixlig jordglob med kartnål',
+    footer1: '© 2026 KORVKIOSKEN NÖJEN', footer2: 'SENAP INGÅR EJ'
+  }
+});
+document.getElementById('langCorner').appendChild(Lang.toggle());
+</script>
 </body>
 </html>

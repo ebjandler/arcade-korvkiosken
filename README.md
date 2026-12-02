@@ -4,6 +4,8 @@
 
 A tiny retro arcade of browser games. Each game is a single self-contained HTML file. There's no build step and nothing to install.
 
+The whole arcade is in **English and Swedish**. Use the EN | SV switch on any page; the choice is remembered across games. Swedish devices get Swedish automatically, and `?lang=sv` / `?lang=en` in a link picks the language.
+
 ## Games
 
 | Game | What it is | Controls |
@@ -24,6 +26,7 @@ Open `index.html` in a browser. That's it.
 
 ```
 index.html          the arcade landing page
+lang.js             shared English/Swedish switch used by every page
 games/
   korv-run.html
   fireworks-smash.html
@@ -40,8 +43,9 @@ assets/             pixel-art icons for the game cards
 
 1. Drop the game's HTML file into `games/`.
 2. Add a back link near the top of it: `<a href="../index.html">← Arcade</a>`.
-3. Add a 16×16 pixel-art icon to `assets/`.
-4. Add a new cabinet card to the `<main class="games">` section in `index.html`.
+3. Load `../lang.js` and put the game's text in `Lang.init({ en: {...}, sv: {...} })` (see the comment at the top of `lang.js`).
+4. Add a 16×16 pixel-art icon to `assets/`.
+5. Add a new cabinet card (with English and Swedish descriptions in the homepage dictionary) to the `<main class="games">` section in `index.html`.
 
 ## Hosting
 

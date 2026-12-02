@@ -13,12 +13,15 @@
 html,body{height:100%;overflow:hidden;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;background:var(--bg);color:var(--ink);font-family:Fredoka,system-ui,sans-serif}
 a,button{touch-action:manipulation}
 body{display:flex;flex-direction:column;align-items:center;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom))}
-header{width:100%;max-width:560px;display:flex;align-items:center;justify-content:space-between;gap:8px}
-#home{padding:8px 14px;border-radius:999px;background:#fff;color:var(--ink);text-decoration:none;font-weight:500;box-shadow:0 2px 0 #e8d9b8}
+header{width:100%;max-width:560px;display:flex;align-items:center;justify-content:space-between;gap:6px}
+#home{padding:8px 12px;white-space:nowrap;border-radius:999px;background:#fff;color:var(--ink);text-decoration:none;font-weight:500;box-shadow:0 2px 0 #e8d9b8}
 #mode{display:flex;background:#fff;border-radius:999px;padding:3px;box-shadow:0 2px 0 #e8d9b8}
-#mode button{font:inherit;font-weight:700;border:0;background:none;color:var(--ink);padding:6px 12px;border-radius:999px;cursor:pointer}
+#mode button{font:inherit;font-weight:700;border:0;background:none;color:var(--ink);padding:6px 10px;border-radius:999px;cursor:pointer}
+header .lang-toggle{background:#fff;box-shadow:0 2px 0 #e8d9b8;color:var(--ink)}
+header .lang-toggle button{font-size:14px;padding:7px 10px}
+header .lang-toggle button.on{background:var(--orange);color:var(--ink)}
 #mode button.on{background:var(--orange)}
-#progress{font-weight:700;font-size:18px;min-width:70px;text-align:right}
+#progress{font-weight:700;font-size:17px;opacity:.8}
 main{flex:1;width:100%;max-width:560px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
 .prompt{display:flex;align-items:center;gap:14px}
 #letter{font-family:Andika,sans-serif;font-weight:700;font-size:clamp(64px,13vh,110px);line-height:1;color:var(--pink);min-width:1.1em;text-align:center;text-shadow:0 4px 0 #f2c6d4}
@@ -49,33 +52,57 @@ main{flex:1;width:100%;max-width:560px;display:flex;flex-direction:column;align-
 </head>
 <body>
 <header>
-  <a id="home" href="../index.html">← Arcade</a>
-  <div id="mode" role="group" aria-label="Letter style"><button data-m="upper">ABC</button><button data-m="lower">abc</button></div>
-  <div id="progress">★ 0</div>
+  <a id="home" href="../index.html" data-i18n="home">← Arcade</a>
+  <div id="mode" role="group" data-i18n-aria="modeAria" aria-label="Letter style"><button data-m="upper">ABC</button><button data-m="lower">abc</button></div>
+  <span id="langSlot"></span>
 </header>
 <main>
-  <div class="prompt"><div id="letter">A</div><button id="say" aria-label="Say the letter">🔊</button></div>
-  <p class="instr">Draw this letter: big <b>or</b> small!</p>
+  <div id="progress">★ 0</div>
+  <div class="prompt"><div id="letter">A</div><button id="say" data-i18n-aria="sayAria" aria-label="Say the letter">🔊</button></div>
+  <p class="instr" data-i18n-html="instr">Draw this letter: big <b>or</b> small!</p>
   <div class="padwrap" id="padwrap"><canvas id="pad"></canvas><div id="toast"></div></div>
   <div class="tools">
-    <button id="clear">🧽 Clear</button>
-    <button id="hint">💡 Hint</button>
-    <button id="check" class="primary">✓ Check</button>
-    <button id="skip">⏭ Skip</button>
+    <button id="clear" data-i18n="clear">🧽 Clear</button>
+    <button id="hint" data-i18n="hint">💡 Hint</button>
+    <button id="check" class="primary" data-i18n="check">✓ Check</button>
+    <button id="skip" data-i18n="skip">⏭ Skip</button>
   </div>
 </main>
 <canvas id="fx"></canvas>
 <div class="overlay" id="done" hidden><div class="card">
-  <h1>Well done!</h1>
+  <h1 data-i18n="doneTitle">Well done!</h1>
   <div class="stars" id="doneStars"></div>
   <p id="doneText"></p>
-  <button class="go" id="again">Play again</button>
+  <button class="go" id="again" data-i18n="again">Play again</button>
 </div></div>
 
+<script src="../lang.js"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
-const ROUND = 10, LETTERS = 'abcdefghijklmnopqrstuvwxyz';
+const ROUND = 10;
+const POOLS = { en: [...'abcdefghijklmnopqrstuvwxyz'], sv: [...'abcdefghijklmnopqrstuvwxyzåäö'] };
+const pool = () => POOLS[Lang.lang] || POOLS.en;
+
+Lang.init({
+  en: {
+    title: 'Letter Doodle', home: '← Arcade', modeAria: 'Letter style', sayAria: 'Say the letter',
+    instr: 'Draw this letter: big <b>or</b> small!',
+    clear: '🧽 Clear', hint: '💡 Hint', check: '✓ Check', skip: '⏭ Skip',
+    doneTitle: 'Well done!', again: 'Play again', doneText: 'You drew {n} of {total} letters!',
+    praise1: 'Yes! ⭐', praise2: 'Super! ⭐', praise3: 'Great job! ⭐', praise4: 'Perfect! ⭐',
+    drawFirst: 'Draw the letter first!', looksLike: 'Hmm, that looks like {x}!', notQuite: 'Not quite, try again!'
+  },
+  sv: {
+    title: 'Letter Doodle', home: '← Arkaden', modeAria: 'Bokstavsstil', sayAria: 'Säg bokstaven',
+    instr: 'Rita bokstaven: stor <b>eller</b> liten!',
+    clear: '🧽 Sudda', hint: '💡 Tips', check: '✓ Kolla', skip: '⏭ Hoppa över',
+    doneTitle: 'Bra jobbat!', again: 'Spela igen', doneText: 'Du ritade {n} av {total} bokstäver!',
+    praise1: 'Ja! ⭐', praise2: 'Super! ⭐', praise3: 'Snyggt! ⭐', praise4: 'Perfekt! ⭐',
+    drawFirst: 'Rita bokstaven först!', looksLike: 'Hmm, det där ser ut som {x}!', notQuite: 'Inte riktigt, försök igen!'
+  }
+});
+$('langSlot').appendChild(Lang.toggle());
 
 // ---------------------------------------------------------------------------
 // Recognition: the drawing and every letter template are fitted into a small
@@ -146,23 +173,75 @@ let templates = null;
 const ready = (async () => {
   try { await Promise.all(['Andika', 'Patrick Hand', 'Fredoka'].map(f => document.fonts.load(`100px "${f}"`))); } catch (e) {}
   templates = [];
-  for (const font of FONTS) for (const l of LETTERS) for (const ch of [l, l.toUpperCase()]) {
+  for (const font of FONTS) for (const l of POOLS.sv) for (const ch of [l, l.toUpperCase()]) {
     const g = glyphGrid(ch, font);
     if (g) templates.push({ l, g, dt: distMap(g) });
   }
 })();
 function chamfer(a, dt) { let s = 0, n = 0; for (let i = 0; i < N * N; i++) if (a[i]) { s += dt[i]; n++; } return n ? s / n : 1e6; }
-function rank(g) { // best score per letter, best first
+function rank(g, letters = pool()) { // best score per letter (only letters in this alphabet), best first
   const dt = distMap(g), best = {};
   for (const t of templates) {
+    if (!letters.includes(t.l)) continue;
     const s = (chamfer(g, t.dt) + chamfer(t.g, dt)) / 2;
     if (!(t.l in best) || s < best[t.l]) best[t.l] = s;
   }
   return Object.entries(best).map(([l, score]) => ({ l, score })).sort((a, b) => a.score - b.score);
 }
-function judge(ranked, target) {
+function baseRule(ranked, target) {
   const i = ranked.findIndex(r => r.l === target), ts = ranked[i].score, best = ranked[0].score;
-  return { ok: ts <= THRESH && (i === 0 || (i <= 2 && ts <= best * 1.12)), guess: ranked[0] };
+  return ts <= THRESH && (i === 0 || (i <= 2 && ts <= best * 1.12));
+}
+
+// Å, Ä, Ö differ from A and O only by a small mark on top, which the shape score barely notices.
+// So in Swedish, for the a/å/ä and o/ö families: the shape decides "a-like" vs "o-like",
+// and the separate mark above the letter (none / ring / two dots) decides which one it is.
+const BASE = { a: 'a', 'å': 'a', 'ä': 'a', o: 'o', 'ö': 'o' };
+const WANT = { a: 'none', o: 'none', 'å': 'ring', 'ä': 'dots', 'ö': 'dots' };
+function markKind(g) {
+  const lab = new Int32Array(N * N), comps = [];
+  for (let i = 0; i < N * N; i++) {
+    if (!g[i] || lab[i]) continue;
+    const c = { n: 0, x0: N, x1: 0, y0: N, y1: 0 }, stack = [i]; lab[i] = comps.length + 1;
+    while (stack.length) {
+      const j = stack.pop(), x = j % N, y = (j / N) | 0;
+      c.n++; c.x0 = Math.min(c.x0, x); c.x1 = Math.max(c.x1, x); c.y0 = Math.min(c.y0, y); c.y1 = Math.max(c.y1, y);
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const nx = x + dx, ny = y + dy, k = ny * N + nx;
+        if (nx >= 0 && ny >= 0 && nx < N && ny < N && g[k] && !lab[k]) { lab[k] = comps.length + 1; stack.push(k); }
+      }
+    }
+    comps.push(c);
+  }
+  if (comps.length < 2) return 'none';
+  comps.sort((p, q) => q.n - p.n);
+  const body = comps[0], marks = comps.slice(1).filter(c => c.y1 <= body.y0 + 2); // pieces sitting above the letter
+  if (!marks.length) return 'none';
+  if (marks.length >= 2) return 'dots';
+  const m = marks[0], w = m.x1 - m.x0 + 1, h = m.y1 - m.y0 + 1;
+  if (w <= 2 && h <= 2) return 'dot';
+  return w >= 2 * h + 1 ? 'dots' : 'ring'; // a dash "¨" drawn in one go counts as dots
+}
+function judge(ranked, target, g) {
+  if (!g || !BASE[target] || !pool().includes('å')) return { ok: baseRule(ranked, target), guess: ranked[0] };
+  // collapse each family to its base letter for the shape test
+  const best = {};
+  for (const r of ranked) { const k = BASE[r.l] || r.l; if (!(k in best) || r.score < best[k]) best[k] = r.score; }
+  const collapsed = Object.entries(best).map(([l, score]) => ({ l, score })).sort((p, q) => p.score - q.score);
+  const base = BASE[target], other = base === 'a' ? 'o' : 'a';
+  const shapeOK = baseRule(collapsed, base) && !(best[other] < best[base]); // a-shape must beat o-shape (and vice versa)
+  const kind = markKind(g), want = WANT[target];
+  let markOK = kind === want || (want === 'dots' && kind === 'dot');
+  if (!markOK && kind === 'none' && want !== 'none') { // mark touching the letter (e.g. a joined ring): fall back to the shape score
+    const ts = ranked.find(r => r.l === target).score;
+    markOK = ranked.every(r => r.l === target || BASE[r.l] !== base || r.score > ts);
+  }
+  if (shapeOK && markOK) return { ok: true, guess: ranked[0] };
+  if (shapeOK) { // right shape, wrong mark: say which letter it looks like
+    const l = base === 'a' ? { none: 'a', ring: 'å', dots: 'ä', dot: 'ä' }[kind] : (kind === 'none' ? 'o' : 'ö');
+    return { ok: false, guess: { l, score: best[base] } };
+  }
+  return { ok: false, guess: ranked[0] };
 }
 
 // ---------------------------------------------------------------------------
@@ -242,7 +321,7 @@ function setMode(m) {
 document.querySelectorAll('#mode button').forEach(b => b.onclick = () => setMode(b.dataset.m));
 
 function newRound() {
-  queue = [...LETTERS].sort(() => Math.random() - .5).slice(0, ROUND);
+  queue = [...pool()].sort(() => Math.random() - .5).slice(0, ROUND);
   idx = -1; stars = 0; $('done').hidden = true; next();
 }
 function next() {
@@ -256,7 +335,7 @@ function next() {
 }
 function finish() {
   $('doneStars').textContent = '⭐'.repeat(stars) || '🌱';
-  $('doneText').textContent = `You drew ${stars} of ${ROUND} letters!`;
+  $('doneText').textContent = Lang.t('doneText', { n: stars, total: ROUND });
   $('done').hidden = false;
 }
 
@@ -270,18 +349,18 @@ async function check(auto) {
   clearTimeout(autoT);
   if (busy || cur) return;
   const g = drawingGrid();
-  if (!g) { if (!auto) toast('Draw the letter first!'); return; }
+  if (!g) { if (!auto) toast(Lang.t('drawFirst')); return; }
   await ready;
-  const { ok, guess } = judge(rank(g), target);
+  const { ok, guess } = judge(rank(g), target, g);
   if (ok) {
     busy = true; stars++;
-    toast(['Yes! ⭐', 'Super! ⭐', 'Great job! ⭐', 'Perfect! ⭐'][Math.random() * 4 | 0], true);
+    toast(Lang.t('praise' + (1 + (Math.random() * 4 | 0))), true);
     chime(); confetti();
     $('progress').textContent = `★ ${stars}  ·  ${idx + 1}/${ROUND}`;
     setTimeout(next, 1100);
   } else if (!auto) {
     boop();
-    toast(guess.score <= THRESH && guess.l !== target ? `Hmm, that looks like ${shown(guess.l)}!` : 'Not quite, try again!');
+    toast(guess.score <= THRESH && guess.l !== target ? Lang.t('looksLike', { x: shown(guess.l) }) : Lang.t('notQuite'));
     const w = $('padwrap'); w.classList.remove('shake'); void w.offsetWidth; w.classList.add('shake');
   }
 }
@@ -291,10 +370,18 @@ $('hint').onclick = () => { hint = !hint; $('hint').classList.toggle('on', hint)
 $('check').onclick = () => check(false);
 $('skip').onclick = () => { if (!busy) next(); };
 $('again').onclick = newRound;
+// Read the letter aloud: Swedish voice in Swedish (so A is "a", not "ay"), English otherwise
+let voices = [];
+const loadVoices = () => { try { voices = speechSynthesis.getVoices(); } catch (e) {} };
+if (window.speechSynthesis) { loadVoices(); speechSynthesis.addEventListener?.('voiceschanged', loadVoices); }
 $('say').onclick = () => {
   if (!window.speechSynthesis) return;
   speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(target.toUpperCase()); u.lang = 'en-US'; u.rate = .8;
+  const sv = Lang.lang === 'sv', code = sv ? 'sv-SE' : 'en-US';
+  const u = new SpeechSynthesisUtterance(target.toUpperCase());
+  u.lang = code; u.rate = .8;
+  const v = voices.find(v => v.lang.replace('_', '-') === code) || voices.find(v => v.lang.toLowerCase().startsWith(sv ? 'sv' : 'en'));
+  if (v) u.voice = v;
   speechSynthesis.speak(u);
 };
 
@@ -342,9 +429,11 @@ document.addEventListener('dblclick', e => e.preventDefault(), { passive: false 
 
 addEventListener('resize', () => { resizePad(); sizeFx(); });
 resizePad(); sizeFx(); setMode(mode); newRound();
+// Switching language changes the alphabet (Swedish adds Å, Ä, Ö), so start a fresh round
+Lang.onChange(() => { clearTimeout(autoT); newRound(); });
 
 // hooks for automated testing
-window.__letterDoodle = { ready, glyphGrid, rank, judge };
+window.__letterDoodle = { ready, glyphGrid, rank, judge, POOLS };
 }
 </script>
 </body>
