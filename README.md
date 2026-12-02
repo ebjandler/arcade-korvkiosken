@@ -20,6 +20,8 @@ The whole arcade is in **English and Swedish**. Use the EN | SV switch on any pa
 | 🌳 [Find Korv](games/find-korv.html) | Hide and seek: Korv the sausage dog is hiding behind one of the bushes. Peek behind them to find him; birds, frogs, butterflies and hedgehogs live there too. Made for toddlers: his tail always sticks out of his bush. One more bush each round, up to 6. | Tap/click a bush. Arrow keys pick a bush, Space peeks. |
 | 🐾 [Pat Korv](games/pat-korv.html) | A toddler toy: pat Korv's head, stroke his back and rub his tummy. He wags, rolls over and kicks his leg, falls asleep if left alone, and a heart meter fills up for a little party. No score, no losing. | Tap or stroke Korv. Keys: Space pats, ↓ tummy, → strokes. M mutes. |
 | 💩 [Poop Patrol](games/poop-patrol.html) | Korv is out for a walk in the park and keeps pooping. Bag it (up to 3 at a time) and take it to a bin; bigger loads score more. If 6 poops are lying around at once, it's too stinky! | Arrow keys / WASD, swipe, or the on-screen d-pad on phones. |
+| 🐾 [Sneaky Paws](games/sneaky-paws.html) | Tiptoe up the garden path to Korv. When his ear pops up, freeze! If he catches you moving he barks and you slide back. Faster turns and fake-outs every level. | Hold the screen, Space or → to sneak; let go to freeze. M mutes. |
+| 🦴 [Bark Duty](games/bark-duty.html) | The other side of Sneaky Paws: critters sneak in from both sides to steal Korv's bones. Tap a side to bark that way; squirrels and crows need one bark, hedgehogs two, cats three, the raccoon five. Bark at a thief to get the bone back. Lose all 3 bones and it's over. | Tap the left or right half of the screen, or ← / →. M mutes. |
 
 ## Play locally
 
@@ -41,6 +43,8 @@ games/
   find-korv.html
   pat-korv.html
   poop-patrol.html
+  sneaky-paws.html
+  bark-duty.html
 favicon.svg         the 8-bit sausage tab icon
 assets/             pixel-art icons for the game cards
 ```

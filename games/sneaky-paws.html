@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Sneaky Paws</title>
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Tiny5&display=swap" rel="stylesheet">
+<style>
+/* Sneak up on Korv down the garden path. Freeze when his ears pop up, or he barks.
+   Same handheld-console look as Korv Run. */
+:root{color-scheme:dark;--bg:#1c2416;--ink:#e8f0c8;--dark:#202818}
+*{box-sizing:border-box;min-width:0}
+html{touch-action:manipulation}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font:14px/1.6 "Press Start 2P",ui-monospace,monospace;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+main{min-height:100dvh;display:grid;place-content:center;justify-items:center;gap:20px;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+h1{margin:0;font-size:clamp(20px,5vw,34px);line-height:1.05;font-weight:400;color:#f0c060;text-shadow:3px 3px 0 #6a3a14}
+.shell{width:min(960px,94vw,calc((100dvh - 190px)*2));background:#3a4430;padding:clamp(8px,2vw,18px);border-radius:10px 10px 34px 10px;box-shadow:0 0 0 3px #11160d,0 10px 0 #11160d}
+.screen{position:relative;container-type:inline-size;aspect-ratio:2/1;background:#bfe6f5;outline:3px solid #11160d;overflow:hidden;touch-action:none;cursor:pointer}
+canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.hud{position:absolute;top:3cqw;right:3cqw;display:flex;gap:3cqw;font-size:clamp(9px,2.6cqw,22px);color:var(--dark);pointer-events:none}
+.hud .best{opacity:.6}
+.topbar{justify-self:stretch;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.home{color:#f0c060;text-decoration:none;font-size:11px;padding:8px 0}
+.home:hover,.home:focus-visible{color:#fff;outline:none;text-decoration:underline}
+.topbar .lang-toggle{background:#3a4430;border-radius:0;box-shadow:0 0 0 2px #11160d}
+.topbar .lang-toggle button{font-size:10px;border-radius:0;color:#e8f0c8;padding:8px 10px}
+.topbar .lang-toggle button.on{background:#f0c060;color:#202818}
+#mute{position:absolute;top:1.4cqw;left:1.4cqw;min-width:44px;min-height:44px;padding:0 1.6cqw;border:0;background:none;color:var(--dark);font:inherit;font-size:clamp(9px,2.2cqw,18px);cursor:pointer}
+#mute:focus-visible{outline:2px solid var(--dark)}
+.box{position:absolute;left:5cqw;right:5cqw;top:11cqw;padding:2.4cqw 3.4cqw;background:#f8f8f0;color:var(--dark);font-size:clamp(9px,2.4cqw,20px);line-height:1.9;border:.6cqw solid var(--dark);border-radius:1.4cqw;box-shadow:inset 0 0 0 .5cqw #f8f8f0,inset 0 0 0 1cqw #5878a8;pointer-events:none}
+.box p{margin:0}
+.box[hidden],.over[hidden]{display:none}
+.arrow{display:inline-block;margin-left:1cqw;animation:bob .7s steps(2) infinite}
+@keyframes bob{50%{transform:translateY(.6cqw)}}
+.over{position:absolute;left:0;right:0;top:8cqw;display:grid;justify-items:center;gap:2cqw;pointer-events:none}
+.over h2{margin:0;font-weight:400;font-size:clamp(14px,4.4cqw,38px);color:#fff;text-shadow:.5cqw .5cqw 0 var(--dark);text-align:center}
+.stars{font-size:clamp(16px,5cqw,42px);line-height:1;color:#ffd84d;text-shadow:.5cqw .5cqw 0 var(--dark);letter-spacing:.2em;margin-right:-.2em}
+.stars .off{color:#56604a}
+#next{pointer-events:auto;font:inherit;font-size:clamp(9px,2.6cqw,22px);padding:1.6cqw 3cqw;border:0;border-radius:1cqw;background:var(--dark);color:#f0c060;cursor:pointer;min-height:44px}
+#next:focus-visible{outline:3px solid #f0c060;outline-offset:2px}
+.help{margin:0;max-width:60ch;text-align:center;font-size:10px;line-height:2.2;color:#a8b890}
+@media(orientation:landscape) and (max-height:520px){
+  h1,.help{display:none}
+  main{gap:0;padding-block:max(6px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-bottom))}
+  .shell{width:min(100vw - max(16px,env(safe-area-inset-left)) - max(16px,env(safe-area-inset-right)),200dvh - 60px);padding:6px;border-radius:8px;box-shadow:0 0 0 3px #11160d}
+}
+/* Swedish: Press Start 2P has no proper Å/Ä/Ö, so use Tiny5 (renders smaller, hence ~1.5x sizes) */
+html:lang(sv) body,html:lang(sv) button{font-family:Tiny5,"Press Start 2P",ui-monospace,monospace}
+html:lang(sv) h1,html:lang(sv) .topbar .lang-toggle button{font-family:"Press Start 2P",ui-monospace,monospace}
+html:lang(sv) .home{font-size:16px}
+html:lang(sv) .hud{font-size:clamp(13px,3.9cqw,33px)}
+html:lang(sv) #mute{font-size:clamp(13px,3.3cqw,27px)}
+html:lang(sv) .box{font-size:clamp(13px,3.6cqw,30px);line-height:1.5}
+html:lang(sv) .over h2{font-size:clamp(20px,6.6cqw,57px)}
+html:lang(sv) #next{font-size:clamp(13px,3.9cqw,33px)}
+html:lang(sv) .help{font-size:15px;line-height:1.8}
+@media(prefers-reduced-motion:reduce){.arrow{animation:none}}
+</style>
+</head>
+<body>
+<main>
+  <div class="topbar"><a class="home" href="../index.html" data-i18n="home">◀ ARCADE</a><span id="langSlot"></span></div>
+  <h1 data-i18n="heading">Sneaky Paws</h1>
+  <div class="shell"><div class="screen" id="screen">
+    <canvas id="c" width="240" height="120"></canvas>
+    <button id="mute" aria-label="Toggle sound" data-i18n-aria="muteAria">♪ ON</button>
+    <div class="hud"><span id="lv"></span><span class="best" id="bs"></span></div>
+    <div class="over" id="over" hidden>
+      <h2 data-i18n="won">YOU GOT HIM!</h2>
+      <div class="stars" id="stars"></div>
+      <button id="next" data-i18n="next">NEXT ▶</button>
+    </div>
+    <div class="box" id="box">
+      <p data-i18n="intro">Sneak up on KORV! HOLD to tiptoe, LET GO to freeze. When his ears pop up, STOP or he barks!</p>
+      <p><span data-i18n="start">Press SPACE or TAP to start</span><span class="arrow">▼</span></p>
+    </div>
+  </div></div>
+  <p class="help" data-i18n="help">Hold the screen, Space or → to sneak. Let go to freeze. Watch his ears! M mutes.</p>
+</main>
+<script src="../lang.js"></script>
+<script>
+Lang.init({
+  en: { title: 'Sneaky Paws', heading: 'Sneaky Paws', home: '◀ ARCADE', muteAria: 'Toggle sound',
+    intro: 'Sneak up on KORV! HOLD to tiptoe, LET GO to freeze. When his ears pop up, STOP or he barks!',
+    start: 'Press SPACE or TAP to start', won: 'YOU GOT HIM!', next: 'NEXT ▶', level: 'LEVEL', best: 'BEST',
+    starsAria: '{n} of 3 stars', help: 'Hold the screen, Space or → to sneak. Let go to freeze. Watch his ears! M mutes.',
+    soundOn: '♪ ON', soundOff: '♪ OFF' },
+  sv: { title: 'Tassa tyst', heading: 'Tassa tyst', home: '◀ ARKADEN', muteAria: 'Ljud av/på',
+    intro: 'Smyg fram till Korv! HÅLL INNE för att smyga, SLÄPP för att stå still. När öronen åker upp: STOPP, annars skäller han!',
+    start: 'Tryck på MELLANSLAG eller skärmen för att börja', won: 'DU KLARADE DET!', next: 'NÄSTA ▶', level: 'NIVÅ', best: 'BÄST',
+    starsAria: '{n} av 3 stjärnor', help: 'Håll inne på skärmen, mellanslag eller → för att smyga. Släpp för att stå still. Titta på öronen! M stänger av ljudet.',
+    soundOn: '♪ på', soundOff: '♪ av' }
+});
+document.getElementById('langSlot').appendChild(Lang.toggle());
+</script>
+<script>
+{
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+const box=document.getElementById('box'),overEl=document.getElementById('over'),starsEl=document.getElementById('stars');
+const lvEl=document.getElementById('lv'),bsEl=document.getElementById('bs');
+const muteBtn=document.getElementById('mute'),nextBtn=document.getElementById('next');
+const W=240,H=120,GY=103,START=10,DOGX=192,GOAL=DOGX-13,GRACE=.12;
+ctx.imageSmoothingEnabled=false;
+const rnd=(a,b)=>a+Math.random()*(b-a);
+
+function sprite(rows,pal){
+  const c=document.createElement('canvas');c.width=rows[0].length;c.height=rows.length;
+  const x=c.getContext('2d');
+  rows.forEach((r,j)=>[...r].forEach((ch,i)=>{if(pal[ch]){x.fillStyle=pal[ch];x.fillRect(i,j,1,1)}}));
+  return c;
+}
+function flip(src){
+  const c=document.createElement('canvas');c.width=src.width;c.height=src.height;
+  const x=c.getContext('2d');x.scale(-1,1);x.drawImage(src,-src.width,0);return c;
+}
+
+// Korv (same dachshund as the other games), 26x11. Facing right = looking away from the kid.
+const DOG=[
+'..................KKKK....',
+'.................KLLLLK...',
+'.................KLLELLK..',
+'K...............KDLLLLLLKK',
+'KK..KKKKKKKKKKKKDDLLLLLLLN',
+'.KKKLLLLLLLLLLLLKDDKKKKKK.',
+'..KLLLLLLLLLLLLLLKDK......',
+'..KBBBBBBBBBBBBBBBK.......',
+'...KBBBBBBBBBBBBBK........'];
+const WAG=DOG.map((r,i)=>i===2?'K'+r.slice(1):i===3?'.K'+r.slice(2):i===4?'.K'+r.slice(2):r);
+const LEGS=['...KBK..KBK.....KBK.KBK...','...KK...KK......KK..KK....'];
+const LEGS_B=['..KBK....KBK...KBK....KBK.','..KK.....KK....KK.....KK..'];
+const dogPal={K:'#2a1a10',B:'#73391a',L:'#a65a28',D:'#4e2610',E:'#0c0806',N:'#0c0806'};
+const dogAway=[sprite([...DOG,...LEGS],dogPal),sprite([...WAG,...LEGS],dogPal)];
+const dogLook=flip(dogAway[0]),dogHappy=[flip(sprite([...WAG,...LEGS_B],dogPal)),flip(sprite([...DOG,...LEGS],dogPal))];
+// a perked-up ear, drawn on top of his head when he's about to turn
+const ear=sprite(['.K.','KLK','KDK','KDK'],dogPal),earL=flip(ear);
+
+// The sneaking kid, 10x16, facing right
+const KID_TOP=[
+'...HHHH...',
+'..HHHHHH..',
+'..HHHSSS..',
+'..HHSSES..',
+'..HSSSSS..',
+'...SSSS...',
+'...RRRR...',
+'..RRRRRRS.',
+'..RRRRRR..',
+'...RRRR...',
+'...RRRR...',
+'...BBBB...'];
+const KID_UP=[...KID_TOP.slice(0,5),'.S.SSSS.S.','.R.RRRR.R.','..RRRRRR..','..RRRRRR..','...RRRR...','...RRRR...','...BBBB...'];
+const kidPal={H:'#5a3418',S:'#f0c8a0',E:'#202020',R:'#e05050',B:'#2a3a68',K:'#202020'};
+const L_A=['..B....B..','..B.....B.','.B......B.','.KK.....KK'];
+const L_B=['...B..B...','....BB....','....BB....','...KKK....'];
+const L_FREEZE=['...B..B...','...B...B..','...B....B.','..KK....KK'];
+const kidStep=[sprite([...KID_TOP,...L_A],kidPal),sprite([...KID_TOP,...L_B],kidPal)];
+const kidFreeze=sprite([...KID_TOP,...L_FREEZE],kidPal),kidUp=sprite([...KID_UP,...L_B],kidPal);
+
+const heart=sprite(['.K.K.','KRKRK','KRRRK','.KRK.','..K..'],{K:'#7a1030',R:'#ff4d7a'});
+const flower=sprite(['.PPP.','PPYPP','.PPP.','..G..','.GG..','..G.G','..GG.'],{P:'#ff7eb6',Y:'#ffd84d',G:'#3e8a2c'});
+const cloud=sprite(['.....KKKK.......','...KKWWWWKKK....','.KKWWWWWWWWWKK..','KWWWWWWWWWWWWWK.','.KKKKKKKKKKKKK..'],{K:'#a8c0c8',W:'#ffffff'});
+const paw=sprite(['K.K','.K.','KKK'],{K:'#a08050'});
+
+// tiny pixel letters for the speech bubbles (no font needed, so they look the same in every language)
+const GLYPH={
+  W:['X...X','X...X','X.X.X','XX.XX','X...X'],O:['.X.','X.X','X.X','X.X','.X.'],F:['XXX','X..','XX.','X..','X..'],
+  V:['X.X','X.X','X.X','X.X','.X.'],'!':['X','X','X','.','X'],'?':['XX.','..X','.X.','...','.X.'],
+};
+function bubble(text,cx,y,big){
+  const glyphs=[...text].map(ch=>GLYPH[ch]),s=big?2:1;
+  const tw=glyphs.reduce((a,g)=>a+g[0].length+1,-1)*s,th=5*s;
+  const bx=Math.round(cx-tw/2-3),by=y,bw=tw+6,bh=th+6;
+  ctx.fillStyle='#202818';ctx.fillRect(bx-1,by,bw+2,bh);ctx.fillRect(bx,by-1,bw,bh+2);
+  ctx.fillStyle='#fff';ctx.fillRect(bx,by,bw,bh);
+  ctx.fillStyle='#202818';ctx.fillRect(Math.round(cx),by+bh+1,2,2);ctx.fillStyle='#fff';ctx.fillRect(Math.round(cx),by+bh,2,1);
+  let x=bx+3;
+  ctx.fillStyle=big?'#c02020':'#202818';
+  for(const g of glyphs){
+    g.forEach((r,j)=>[...r].forEach((c,i)=>{if(c==='X')ctx.fillRect(x+i*s,by+3+j*s,s,s)}));
+    x+=(g[0].length+1)*s;
+  }
+}
+
+// Garden background, drawn once
+const bg=document.createElement('canvas');bg.width=W;bg.height=H;
+{
+  const g=bg.getContext('2d');
+  g.fillStyle='#9fd8f0';g.fillRect(0,0,W,H);g.fillStyle='#bfe6f5';g.fillRect(0,26,W,H);g.fillStyle='#d8f0f8';g.fillRect(0,44,W,H);
+  for(let x=0;x<W;x++){const h=Math.round(9+4*Math.sin(x/23)+3*Math.sin(x/9+1));g.fillStyle='#a8d080';g.fillRect(x,66-h,1,h);g.fillStyle='#88b468';g.fillRect(x,66-h,1,1)}
+  g.fillStyle='#f4f0e0';g.fillRect(0,58,W,2);g.fillRect(0,64,W,2);
+  for(let x=2;x<W;x+=8){g.fillStyle='#f4f0e0';g.fillRect(x,54,4,15);g.fillRect(x+1,53,2,1);g.fillStyle='#c8c0a8';g.fillRect(x+3,54,1,15)}
+  g.fillStyle='#78bc54';g.fillRect(0,68,W,H-68);
+  g.fillStyle='#6cb04a';for(let y=72;y<H;y+=6)g.fillRect(0,y,W,2);
+  // the gravel path both of them stand on
+  g.fillStyle='#d8c090';g.fillRect(0,GY-6,W,12);g.fillStyle='#b8a070';g.fillRect(0,GY-6,W,1);g.fillRect(0,GY+6,W,1);
+  g.fillStyle='#c0a878';for(let i=0;i<60;i++)g.fillRect(rnd(0,W)|0,rnd(GY-4,GY+5)|0,1,1);
+  for(let i=0;i<24;i++){g.fillStyle=['#fff','#ffd84d','#ff9ad0'][i%3];g.fillRect(rnd(0,W)|0,rnd(70,GY-8)|0,1,1)}
+  for(let i=0;i<12;i++){g.fillStyle=['#fff','#ffd84d','#ff9ad0'][i%3];g.fillRect(rnd(0,W)|0,rnd(GY+8,H)|0,1,1)}
+  // distance stakes at a quarter, half and three quarters of the way
+  for(const f of [.25,.5,.75]){
+    const x=Math.round(START+5+(GOAL-START)*f);
+    g.fillStyle='#7a5a30';g.fillRect(x,GY-16,1,10);
+    g.fillStyle=['#ffd84d','#ff9a3c','#ff6b6b'][[.25,.5,.75].indexOf(f)];g.fillRect(x+1,GY-16,5,3);
+  }
+}
+const clouds=[[30,8],[120,18],[200,6]];
+
+// Sound: square-wave blips, made on the first tap/key so browsers allow audio
+let ac,muted=false;
+try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+function unlockAudio(){
+  try{
+    ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+    if(ac.state!=='running'){
+      ac.resume();
+      const b=ac.createBufferSource();b.buffer=ac.createBuffer(1,1,22050);b.connect(ac.destination);b.start(0);
+    }
+  }catch(e){}
+}
+for(const ev of ['touchend','click','keydown'])addEventListener(ev,unlockAudio,{capture:true});
+function beep(f1,f2,dur,vol=.05,delay=0,type='square'){
+  if(muted||!ac||ac.state!=='running')return;
+  try{
+    const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+delay;
+    o.type=type;o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(f2,t+dur);
+    g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+    o.connect(g).connect(ac.destination);o.start(t);o.stop(t+dur);
+  }catch(e){}
+}
+const tick=()=>beep(1800,1500,.02,.015,0,'triangle');
+const huh=()=>{beep(500,700,.07,.05);beep(700,1000,.09,.05,.09)};
+const bark=()=>{beep(480,220,.11,.08);beep(520,240,.13,.08,.16)};
+const win=()=>[523,659,784,1047].forEach((f,i)=>beep(f,f,.12,.05,.1+i*.1));
+
+// Difficulty: Korv looks away for less time, warns a bit quicker and fakes more often each level
+const awayDur=()=>rnd(Math.max(.7,2.2-level*.15),Math.max(1.6,4.2-level*.25));
+const alertDur=()=>Math.max(.42,.75-level*.04);
+const lookDur=()=>rnd(1.1,2)+Math.min(.8,level*.06);
+const fakeChance=()=>Math.min(.35,(level-1)*.08);
+const speed=()=>26+Math.min(10,level); // pixels per second while tiptoeing
+const pushBack=()=>Math.min(70,26+level*5);
+
+let level=1,best=1,state='ready',px=START,held=false,needRelease=false,target=null,barks=0,stepT=0,clock=0,winT=0,hearts=[];
+const korv={mode:'away',t:0,dur:2.5,fake:false};
+try{best=Math.max(1,+(JSON.parse(localStorage.getItem('sneaky-paws-best'))||{}).level||1)}catch(e){}
+function hudText(){lvEl.textContent=Lang.t('level')+' '+level;bsEl.textContent=Lang.t('best')+' '+best}
+hudText();
+
+function away(){korv.mode='away';korv.t=0;korv.dur=awayDur()}
+function startLevel(){
+  px=START;target=null;barks=0;hearts=[];winT=0;stepT=0;needRelease=held;
+  korv.mode='away';korv.t=0;korv.dur=awayDur()+1;
+  state='play';overEl.hidden=true;hudText();
+}
+const moving=()=>state==='play'&&held&&!needRelease&&target===null&&korv.mode!=='bark';
+
+function update(dt){
+  clock+=dt;
+  for(const c of clouds)c[0]=c[0]>W?-16:c[0]+3*dt;
+  if(state==='ready')return;
+  for(const h of hearts){h.t+=dt;h.y-=12*dt;h.x+=Math.sin(h.t*6)*.2}
+  hearts=hearts.filter(h=>h.t<2.5);
+  if(state==='won'){
+    winT+=dt;
+    if(winT>.3&&hearts.length<12&&Math.random()<dt*6)hearts.push({x:DOGX+rnd(2,22),y:GY-14,t:0});
+    if(winT>.9&&overEl.hidden)overEl.hidden=false;
+    return;
+  }
+  // a bark sends the kid sliding back a bit
+  if(target!==null){
+    px=Math.max(target,px-110*dt);
+    if(px<=target)target=null;
+  }
+  if(moving()){
+    px+=speed()*dt;stepT+=dt;
+    if(Math.floor(stepT*5)!==Math.floor((stepT-dt)*5))tick();
+  }
+  korv.t+=dt;
+  if(korv.mode==='away'&&korv.t>=korv.dur){
+    korv.mode='alert';korv.t=0;korv.dur=alertDur();korv.fake=Math.random()<fakeChance();huh();
+  }else if(korv.mode==='alert'&&korv.t>=korv.dur){
+    if(korv.fake)away();else{korv.mode='look';korv.t=0;korv.dur=lookDur()}
+  }else if(korv.mode==='look'){
+    if(korv.t>GRACE&&moving()){
+      korv.mode='bark';korv.t=0;barks++;bark();
+      target=Math.max(START,px-pushBack());
+    }else if(korv.t>=korv.dur)away();
+  }else if(korv.mode==='bark'&&korv.t>=1.1)away();
+  if(px>=GOAL){
+    px=GOAL;state='won';winT=0;win();
+    const got=barks===0?3:barks===1?2:1;
+    starsEl.innerHTML='★'.repeat(got)+'<span class="off">'+'★'.repeat(3-got)+'</span>';
+    starsEl.dataset.n=got;starsEl.setAttribute('aria-label',Lang.t('starsAria',{n:got}));
+    if(level+1>best){best=level+1;try{localStorage.setItem('sneaky-paws-best',JSON.stringify({level:best}))}catch(e){}hudText()}
+  }
+}
+
+function draw(){
+  ctx.drawImage(bg,0,0);
+  for(const [x,y] of clouds)ctx.drawImage(cloud,Math.round(x),y);
+  // paw prints show how far you've come
+  for(let x=START+12;x<px;x+=10)ctx.drawImage(paw,x,GY+1+((x/10|0)%2?0:2));
+  ctx.drawImage(flower,DOGX+28,GY-7);
+  // Korv
+  const dy=GY-11;
+  if(state==='won'){
+    const hop=Math.floor(winT*6)%2;
+    ctx.drawImage(dogHappy[hop],DOGX,dy-hop*2);
+  }else if(korv.mode==='look'||korv.mode==='bark'){
+    const shake=korv.mode==='bark'&&korv.t<.6?(Math.floor(korv.t*20)%2?1:-1):0;
+    ctx.drawImage(dogLook,DOGX+shake,dy);ctx.drawImage(earL,DOGX+6+shake,dy-3);
+  }else{
+    // sniffing the flower: tail wags, head bobs a little
+    const wag=Math.floor(clock*6)%2,nod=korv.mode==='away'&&Math.floor(clock*2.5)%2;
+    ctx.drawImage(dogAway[korv.mode==='alert'?0:wag],DOGX,dy+(nod?1:0));
+    if(korv.mode==='alert')ctx.drawImage(ear,DOGX+17,dy-3);
+  }
+  // the kid
+  const ky=GY-16;
+  let img=kidFreeze;
+  if(korv.mode==='bark'&&state==='play')img=kidUp;
+  else if(moving())img=kidStep[Math.floor(stepT*5)%2];
+  else if(state==='won')img=kidUp;
+  ctx.drawImage(img,Math.round(px),ky-(moving()&&Math.floor(stepT*5)%2?1:0));
+  // speech bubbles
+  if(state==='play'){
+    if(korv.mode==='alert')bubble('?',DOGX+19,dy-16,false);
+    if(korv.mode==='look'&&korv.t<.5)bubble('!',DOGX+6,dy-16,false);
+    if(korv.mode==='bark')bubble(Lang.lang==='sv'?'VOFF!':'WOOF!',DOGX+4,dy-22,true);
+  }
+  for(const h of hearts)ctx.drawImage(heart,Math.round(h.x),Math.round(h.y));
+}
+
+let last=performance.now();
+function loop(now){
+  const k=Math.max(0,Math.min(3,(now-last)/16.667));last=now;
+  update(k/60);draw();requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+// Hold to sneak: pointer on the screen, or Space / → / D
+function press(){
+  if(state==='ready'){box.hidden=true;held=true;startLevel();needRelease=true;return}
+  if(state==='won'){if(winT>.9){level++;held=true;startLevel();needRelease=true}return}
+  held=true;
+}
+function release(){held=false;needRelease=false}
+const KEYS=['Space','ArrowRight','KeyD'];
+addEventListener('keydown',e=>{
+  if(e.code==='KeyM'){toggleMute();return}
+  if(e.target.closest&&e.target.closest('button,a'))return;
+  if(KEYS.includes(e.code)||e.code==='Enter'){e.preventDefault();if(!e.repeat)press()}
+});
+addEventListener('keyup',e=>{if(KEYS.includes(e.code)||e.code==='Enter')release()});
+document.addEventListener('pointerdown',e=>{
+  if(e.target.closest('#mute,#next,.home,.lang-toggle'))return;
+  e.preventDefault();press();
+});
+document.addEventListener('pointerup',release);
+document.addEventListener('pointercancel',release);
+addEventListener('blur',release);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)release()});
+nextBtn.addEventListener('click',e=>{e.stopPropagation();if(state==='won'){level++;startLevel()}});
+function toggleMute(){muted=!muted;muteBtn.textContent=Lang.t(muted?'soundOff':'soundOn')}
+muteBtn.addEventListener('click',toggleMute);
+muteBtn.textContent=Lang.t('soundOn');
+Lang.onChange(()=>{
+  muteBtn.textContent=Lang.t(muted?'soundOff':'soundOn');hudText();
+  if(starsEl.dataset.n)starsEl.setAttribute('aria-label',Lang.t('starsAria',{n:starsEl.dataset.n}));
+});
+}
+</script>
+</body>
+</html>
