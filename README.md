@@ -12,6 +12,8 @@ A tiny retro arcade of browser games. Each game is a single self-contained HTML 
 | 🎆 [Fireworks Smash](games/fireworks-smash.html) | Mash the keyboard and light up the sky. | Laptop: any key, or click. Phone: tap anywhere and a firework bursts instantly under your finger. |
 | 🎈 [Fork Pop](games/fork-pop.html) | Your cursor is a fork. Pop as many rising balloons as you can in 60 seconds. Golden balloons are worth 5. | Click/tap balloons. |
 | 🚜 [Korv Crossing](games/korv-crossing.html) | Hop the sausage dog across farm roads full of tractors. Don't dawdle, the farm keeps moving! | Arrow keys / WASD, or swipe and tap. |
+| ✏️ [Letter Doodle](games/letter-doodle.html) | A letter appears; draw it (capital or small). The game recognises your drawing right in the browser. 10 letters per round. | Draw with finger or mouse. ABC/abc toggle, 🔊 to hear the letter, 💡 for a trace hint. |
+| ➗ [Math Dash](games/math-dash.html) | Pick +, −, ×, ÷ or a mix and how many questions (5–30), then race the stopwatch. Personal best per setting. | Type the answer (it moves on automatically when it's right). Big number pad on phones. |
 
 ## Play locally
 
@@ -26,6 +28,8 @@ games/
   fireworks-smash.html
   fork-pop.html
   korv-crossing.html
+  letter-doodle.html
+  math-dash.html
 favicon.svg         the 8-bit sausage tab icon
 assets/             pixel-art icons for the game cards
 ```

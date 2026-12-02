@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Letter Doodle</title>
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Fredoka:wght@500;700&family=Patrick+Hand&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff6e5;--ink:#3a2d5c;--orange:#ffb627;--pink:#ff5d8f;--green:#2fbf71}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;background:var(--bg);color:var(--ink);font-family:Fredoka,system-ui,sans-serif}
+a,button{touch-action:manipulation}
+body{display:flex;flex-direction:column;align-items:center;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom))}
+header{width:100%;max-width:560px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+#home{padding:8px 14px;border-radius:999px;background:#fff;color:var(--ink);text-decoration:none;font-weight:500;box-shadow:0 2px 0 #e8d9b8}
+#mode{display:flex;background:#fff;border-radius:999px;padding:3px;box-shadow:0 2px 0 #e8d9b8}
+#mode button{font:inherit;font-weight:700;border:0;background:none;color:var(--ink);padding:6px 12px;border-radius:999px;cursor:pointer}
+#mode button.on{background:var(--orange)}
+#progress{font-weight:700;font-size:18px;min-width:70px;text-align:right}
+main{flex:1;width:100%;max-width:560px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+.prompt{display:flex;align-items:center;gap:14px}
+#letter{font-family:Andika,sans-serif;font-weight:700;font-size:clamp(64px,13vh,110px);line-height:1;color:var(--pink);min-width:1.1em;text-align:center;text-shadow:0 4px 0 #f2c6d4}
+#letter.pop{animation:pop .35s}
+#say{font-size:24px;width:48px;height:48px;border-radius:50%;border:0;background:#fff;cursor:pointer;box-shadow:0 3px 0 #e8d9b8}
+.instr{font-size:16px;opacity:.75;text-align:center}
+.padwrap{position:relative;width:min(92vw,52vh,460px);aspect-ratio:1}
+#pad{width:100%;height:100%;display:block;background:#fff;border-radius:24px;box-shadow:0 6px 0 #e8d9b8,0 10px 30px rgba(58,45,92,.12);cursor:crosshair;touch-action:none}
+.padwrap.shake{animation:shake .4s}
+#toast{position:absolute;left:50%;top:14px;transform:translateX(-50%) scale(.8);opacity:0;pointer-events:none;background:var(--ink);color:#fff;padding:8px 16px;border-radius:999px;font-weight:700;white-space:nowrap;transition:.2s}
+#toast.show{opacity:1;transform:translateX(-50%) scale(1)}
+#toast.good{background:var(--green)}
+.tools{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.tools button,.go{font:inherit;font-weight:700;font-size:16px;min-height:46px;padding:0 16px;border:0;border-radius:999px;background:#fff;color:var(--ink);cursor:pointer;box-shadow:0 3px 0 #e8d9b8}
+.tools button:active,.go:active{transform:translateY(2px);box-shadow:0 1px 0 #e8d9b8}
+.tools button.on{background:#fff0bf}
+.tools .primary,.go{background:var(--green);color:#fff;box-shadow:0 3px 0 #1f8a50}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+.overlay{position:fixed;inset:0;display:grid;place-items:center;background:rgba(255,246,229,.7);backdrop-filter:blur(4px)}
+.card{background:#fff;border-radius:24px;padding:28px 32px;text-align:center;box-shadow:0 10px 40px rgba(58,45,92,.18);max-width:90vw}
+.card h1{font-size:clamp(30px,7vw,44px);color:var(--pink)}
+.card p{margin:10px 0 18px;font-size:18px;line-height:1.5}
+.stars{font-size:34px;letter-spacing:4px;margin:8px 0}
+[hidden]{display:none!important}
+@keyframes pop{50%{transform:scale(1.25)}}
+@keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+</style>
+</head>
+<body>
+<header>
+  <a id="home" href="../index.html">← Arcade</a>
+  <div id="mode" role="group" aria-label="Letter style"><button data-m="upper">ABC</button><button data-m="lower">abc</button></div>
+  <div id="progress">★ 0</div>
+</header>
+<main>
+  <div class="prompt"><div id="letter">A</div><button id="say" aria-label="Say the letter">🔊</button></div>
+  <p class="instr">Draw this letter: big <b>or</b> small!</p>
+  <div class="padwrap" id="padwrap"><canvas id="pad"></canvas><div id="toast"></div></div>
+  <div class="tools">
+    <button id="clear">🧽 Clear</button>
+    <button id="hint">💡 Hint</button>
+    <button id="check" class="primary">✓ Check</button>
+    <button id="skip">⏭ Skip</button>
+  </div>
+</main>
+<canvas id="fx"></canvas>
+<div class="overlay" id="done" hidden><div class="card">
+  <h1>Well done!</h1>
+  <div class="stars" id="doneStars"></div>
+  <p id="doneText"></p>
+  <button class="go" id="again">Play again</button>
+</div></div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const ROUND = 10, LETTERS = 'abcdefghijklmnopqrstuvwxyz';
+
+// ---------------------------------------------------------------------------
+// Recognition: the drawing and every letter template are fitted into a small
+// grid, thinned to 1px skeletons, then compared with a chamfer distance
+// (how far each line is from the nearest line in the other picture).
+// ---------------------------------------------------------------------------
+const N = 48, PAD = 4, THRESH = 2.6;
+const FONTS = ['"Andika"', '"Patrick Hand"', '"Fredoka"', 'sans-serif'];
+const grid = document.createElement('canvas'); grid.width = grid.height = N;
+const gx = grid.getContext('2d', { willReadFrequently: true });
+
+function readGrid() {
+  const d = gx.getImageData(0, 0, N, N).data, g = new Uint8Array(N * N);
+  for (let i = 0; i < N * N; i++) g[i] = d[i * 4 + 3] > 90 ? 1 : 0;
+  return g;
+}
+function fit(w, h) { const s = (N - 2 * PAD) / Math.max(w, h, 1e-6); return { s, ox: (N - w * s) / 2, oy: (N - h * s) / 2 }; }
+
+function thin(g) { // Zhang-Suen thinning
+  const at = (x, y) => (x < 0 || y < 0 || x >= N || y >= N) ? 0 : g[y * N + x];
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (let step = 0; step < 2; step++) {
+      const del = [];
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+        if (!g[y * N + x]) continue;
+        const p = [at(x, y - 1), at(x + 1, y - 1), at(x + 1, y), at(x + 1, y + 1), at(x, y + 1), at(x - 1, y + 1), at(x - 1, y), at(x - 1, y - 1)];
+        const b = p.reduce((a, v) => a + v, 0); if (b < 2 || b > 6) continue;
+        let a = 0; for (let k = 0; k < 8; k++) if (!p[k] && p[(k + 1) % 8]) a++;
+        if (a !== 1) continue;
+        if (step === 0 ? (p[0] * p[2] * p[4] || p[2] * p[4] * p[6]) : (p[0] * p[2] * p[6] || p[0] * p[4] * p[6])) continue;
+        del.push(y * N + x);
+      }
+      if (del.length) { changed = true; for (const i of del) g[i] = 0; }
+    }
+  }
+  return g;
+}
+function distMap(g) { // two-pass chamfer distance transform
+  const D = new Float32Array(N * N);
+  for (let i = 0; i < N * N; i++) D[i] = g[i] ? 0 : 1e6;
+  const v = (x, y) => (x < 0 || y < 0 || x >= N || y >= N) ? 1e6 : D[y * N + x];
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const i = y * N + x; D[i] = Math.min(D[i], v(x - 1, y) + 1, v(x, y - 1) + 1, v(x - 1, y - 1) + 1.4, v(x + 1, y - 1) + 1.4);
+  }
+  for (let y = N - 1; y >= 0; y--) for (let x = N - 1; x >= 0; x--) {
+    const i = y * N + x; D[i] = Math.min(D[i], v(x + 1, y) + 1, v(x, y + 1) + 1, v(x + 1, y + 1) + 1.4, v(x - 1, y + 1) + 1.4);
+  }
+  return D;
+}
+const big = document.createElement('canvas'); big.width = big.height = 256;
+const bx = big.getContext('2d', { willReadFrequently: true });
+function glyphGrid(ch, font) {
+  bx.clearRect(0, 0, 256, 256);
+  bx.font = `160px ${font}`; bx.textAlign = 'center'; bx.textBaseline = 'middle'; bx.fillStyle = '#000';
+  bx.fillText(ch, 128, 128);
+  const d = bx.getImageData(0, 0, 256, 256).data;
+  let x0 = 256, y0 = 256, x1 = -1, y1 = -1;
+  for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) if (d[(y * 256 + x) * 4 + 3] > 90) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  if (x1 < 0) return null;
+  const w = x1 - x0 + 1, h = y1 - y0 + 1, f = fit(w, h);
+  gx.clearRect(0, 0, N, N);
+  gx.drawImage(big, x0, y0, w, h, f.ox, f.oy, w * f.s, h * f.s);
+  return thin(readGrid());
+}
+let templates = null;
+const ready = (async () => {
+  try { await Promise.all(['Andika', 'Patrick Hand', 'Fredoka'].map(f => document.fonts.load(`100px "${f}"`))); } catch (e) {}
+  templates = [];
+  for (const font of FONTS) for (const l of LETTERS) for (const ch of [l, l.toUpperCase()]) {
+    const g = glyphGrid(ch, font);
+    if (g) templates.push({ l, g, dt: distMap(g) });
+  }
+})();
+function chamfer(a, dt) { let s = 0, n = 0; for (let i = 0; i < N * N; i++) if (a[i]) { s += dt[i]; n++; } return n ? s / n : 1e6; }
+function rank(g) { // best score per letter, best first
+  const dt = distMap(g), best = {};
+  for (const t of templates) {
+    const s = (chamfer(g, t.dt) + chamfer(t.g, dt)) / 2;
+    if (!(t.l in best) || s < best[t.l]) best[t.l] = s;
+  }
+  return Object.entries(best).map(([l, score]) => ({ l, score })).sort((a, b) => a.score - b.score);
+}
+function judge(ranked, target) {
+  const i = ranked.findIndex(r => r.l === target), ts = ranked[i].score, best = ranked[0].score;
+  return { ok: ts <= THRESH && (i === 0 || (i <= 2 && ts <= best * 1.12)), guess: ranked[0] };
+}
+
+// ---------------------------------------------------------------------------
+// Drawing pad
+// ---------------------------------------------------------------------------
+const pad = $('pad'), px = pad.getContext('2d');
+let size = 0, dpr = 1, strokes = [], cur = null, curId = null, hint = false, autoT = 0;
+function resizePad() {
+  dpr = Math.min(devicePixelRatio || 1, 3);
+  size = pad.getBoundingClientRect().width;
+  pad.width = pad.height = Math.round(size * dpr);
+  redraw();
+}
+function redraw() {
+  px.setTransform(dpr, 0, 0, dpr, 0, 0);
+  px.clearRect(0, 0, size, size);
+  // handwriting-paper lines
+  px.lineWidth = 2; px.strokeStyle = '#e9e1f5';
+  for (const f of [.22, .78]) { px.beginPath(); px.moveTo(size * .06, size * f); px.lineTo(size * .94, size * f); px.stroke(); }
+  px.setLineDash([8, 8]); px.beginPath(); px.moveTo(size * .06, size * .5); px.lineTo(size * .94, size * .5); px.stroke(); px.setLineDash([]);
+  if (hint) {
+    px.fillStyle = 'rgba(255,93,143,.16)'; px.font = `700 ${size * .62}px Andika, sans-serif`;
+    px.textAlign = 'center'; px.textBaseline = 'alphabetic';
+    px.fillText(shown(), size / 2, size * .78);
+  }
+  px.lineCap = px.lineJoin = 'round'; px.strokeStyle = px.fillStyle = '#3a2d5c'; px.lineWidth = Math.max(6, size / 26);
+  for (const s of strokes) {
+    if (s.length === 1) { px.beginPath(); px.arc(s[0][0], s[0][1], px.lineWidth / 2, 0, 7); px.fill(); continue; }
+    px.beginPath(); px.moveTo(s[0][0], s[0][1]); for (const p of s) px.lineTo(p[0], p[1]); px.stroke();
+  }
+}
+const pos = e => { const r = pad.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+pad.addEventListener('pointerdown', e => {
+  if (cur || busy) return;
+  e.preventDefault(); pad.setPointerCapture(e.pointerId);
+  clearTimeout(autoT); curId = e.pointerId; cur = [pos(e)]; strokes.push(cur); redraw();
+});
+pad.addEventListener('pointermove', e => {
+  if (!cur || e.pointerId !== curId) return;
+  for (const ev of (e.getCoalescedEvents ? e.getCoalescedEvents() : [e])) cur.push(pos(ev));
+  redraw();
+});
+const up = e => {
+  if (!cur || e.pointerId !== curId) return;
+  cur = null; curId = null;
+  autoT = setTimeout(() => check(true), 1100); // quietly check after a pause; only speaks up if it's right
+};
+pad.addEventListener('pointerup', up); pad.addEventListener('pointercancel', up);
+
+function drawingGrid() {
+  const pts = strokes.flat(); if (!pts.length) return null;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const [x, y] of pts) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  if (Math.max(x1 - x0, y1 - y0) < size * .08) return null; // just a dot
+  const f = fit(x1 - x0, y1 - y0);
+  gx.clearRect(0, 0, N, N); gx.lineCap = gx.lineJoin = 'round'; gx.lineWidth = 2.2; gx.strokeStyle = gx.fillStyle = '#000';
+  const T = ([x, y]) => [(x - x0) * f.s + f.ox, (y - y0) * f.s + f.oy];
+  for (const s of strokes) {
+    if (s.length === 1) { const [x, y] = T(s[0]); gx.beginPath(); gx.arc(x, y, 1.4, 0, 7); gx.fill(); continue; }
+    gx.beginPath(); gx.moveTo(...T(s[0])); for (const p of s) gx.lineTo(...T(p)); gx.stroke();
+  }
+  return thin(readGrid());
+}
+
+// ---------------------------------------------------------------------------
+// Game
+// ---------------------------------------------------------------------------
+let mode = localStorage.getItem('letterdoodle-mode') || 'upper';
+let queue = [], idx = 0, target = 'a', stars = 0, busy = false;
+const shown = (l = target) => mode === 'upper' ? l.toUpperCase() : l;
+
+function setMode(m) {
+  mode = m; localStorage.setItem('letterdoodle-mode', m);
+  document.querySelectorAll('#mode button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+  $('letter').textContent = shown(); redraw();
+}
+document.querySelectorAll('#mode button').forEach(b => b.onclick = () => setMode(b.dataset.m));
+
+function newRound() {
+  queue = [...LETTERS].sort(() => Math.random() - .5).slice(0, ROUND);
+  idx = -1; stars = 0; $('done').hidden = true; next();
+}
+function next() {
+  idx++;
+  if (idx >= ROUND) return finish();
+  target = queue[idx]; strokes = []; hint = false; busy = false;
+  $('hint').classList.remove('on');
+  const el = $('letter'); el.textContent = shown(); el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
+  $('progress').textContent = `★ ${stars}  ·  ${idx + 1}/${ROUND}`;
+  redraw();
+}
+function finish() {
+  $('doneStars').textContent = '⭐'.repeat(stars) || '🌱';
+  $('doneText').textContent = `You drew ${stars} of ${ROUND} letters!`;
+  $('done').hidden = false;
+}
+
+let toastT = 0;
+function toast(msg, good) {
+  const t = $('toast'); t.textContent = msg; t.classList.toggle('good', !!good); t.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 1400);
+}
+
+async function check(auto) {
+  clearTimeout(autoT);
+  if (busy || cur) return;
+  const g = drawingGrid();
+  if (!g) { if (!auto) toast('Draw the letter first!'); return; }
+  await ready;
+  const { ok, guess } = judge(rank(g), target);
+  if (ok) {
+    busy = true; stars++;
+    toast(['Yes! ⭐', 'Super! ⭐', 'Great job! ⭐', 'Perfect! ⭐'][Math.random() * 4 | 0], true);
+    chime(); confetti();
+    $('progress').textContent = `★ ${stars}  ·  ${idx + 1}/${ROUND}`;
+    setTimeout(next, 1100);
+  } else if (!auto) {
+    boop();
+    toast(guess.score <= THRESH && guess.l !== target ? `Hmm, that looks like ${shown(guess.l)}!` : 'Not quite, try again!');
+    const w = $('padwrap'); w.classList.remove('shake'); void w.offsetWidth; w.classList.add('shake');
+  }
+}
+
+$('clear').onclick = () => { strokes = []; clearTimeout(autoT); redraw(); };
+$('hint').onclick = () => { hint = !hint; $('hint').classList.toggle('on', hint); redraw(); };
+$('check').onclick = () => check(false);
+$('skip').onclick = () => { if (!busy) next(); };
+$('again').onclick = newRound;
+$('say').onclick = () => {
+  if (!window.speechSynthesis) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(target.toUpperCase()); u.lang = 'en-US'; u.rate = .8;
+  speechSynthesis.speak(u);
+};
+
+// sound + confetti
+let ac;
+function tone(f, t0, dur, type = 'triangle', vol = .15) {
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + t0;
+    o.type = type; o.frequency.value = f;
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + dur);
+  } catch (e) {}
+}
+const chime = () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * .08, .3));
+const boop = () => tone(220, 0, .25, 'sine', .2);
+
+const fx = $('fx'), fc = fx.getContext('2d'); let bits = [];
+function sizeFx() { const d = Math.min(devicePixelRatio || 1, 2); fx.width = innerWidth * d; fx.height = innerHeight * d; fc.setTransform(d, 0, 0, d, 0, 0); }
+function confetti() {
+  const r = pad.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  const cols = ['#ff5d8f', '#ffb627', '#2fbf71', '#4cc9f0', '#7b6cff'];
+  for (let i = 0; i < 70; i++) {
+    const a = Math.random() * Math.PI * 2, v = 4 + Math.random() * 8;
+    bits.push({ x: cx, y: cy, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 4, c: cols[i % 5], r: Math.random() * 6, life: 1 });
+  }
+  if (bits.length === 70) requestAnimationFrame(fxFrame);
+}
+function fxFrame() {
+  fc.clearRect(0, 0, innerWidth, innerHeight);
+  bits = bits.filter(b => (b.life -= .015) > 0);
+  for (const b of bits) {
+    b.vy += .3; b.vx *= .98; b.x += b.vx; b.y += b.vy; b.r += .2;
+    fc.globalAlpha = Math.min(1, b.life * 2); fc.fillStyle = b.c;
+    fc.save(); fc.translate(b.x, b.y); fc.rotate(b.r); fc.fillRect(-5, -3, 10, 6); fc.restore();
+  }
+  fc.globalAlpha = 1;
+  if (bits.length) requestAnimationFrame(fxFrame);
+}
+
+// iOS Safari ignores user-scalable=no: block pinch and double-tap zoom
+['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }));
+document.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+document.addEventListener('dblclick', e => e.preventDefault(), { passive: false });
+
+addEventListener('resize', () => { resizePad(); sizeFx(); });
+resizePad(); sizeFx(); setMode(mode); newRound();
+
+// hooks for automated testing
+window.__letterDoodle = { ready, glyphGrid, rank, judge };
+}
+</script>
+</body>
+</html>
