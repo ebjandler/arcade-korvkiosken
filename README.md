@@ -17,6 +17,7 @@ The whole arcade is in **English and Swedish**. Use the EN | SV switch on any pa
 | ✏️ [Letter Doodle](games/letter-doodle.html) | A letter appears; draw it (capital or small). The game recognises your drawing right in the browser. 10 letters per round. | Draw with finger or mouse. ABC/abc toggle, 🔊 to hear the letter, 💡 for a trace hint. |
 | ➗ [Math Dash](games/math-dash.html) | Pick +, −, ×, ÷ or a mix and how many questions (5–30), then race the stopwatch. Personal best per setting. | Type the answer (it moves on automatically when it's right). Big number pad on phones. |
 | 🌍 [Korv's World Tour](games/korv-world-tour.html) | A geography quiz: find the country shown (flag + name, flag only, or name only; names only on Windows) and Korv the sausage dog runs there. Pick a region, 10 or all countries, English or Swedish names. | Click/tap the country. Scroll or pinch to zoom, drag to pan. |
+| 🌳 [Find Korv](games/find-korv.html) | Hide and seek: Korv the sausage dog is hiding behind one of the bushes. Peek behind them to find him; birds, frogs, butterflies and hedgehogs live there too. Made for toddlers: his tail always sticks out of his bush. One more bush each round, up to 6. | Tap/click a bush. Arrow keys pick a bush, Space peeks. |
 
 ## Play locally
 
@@ -35,6 +36,7 @@ games/
   letter-doodle.html
   math-dash.html
   korv-world-tour.html
+  find-korv.html
 favicon.svg         the 8-bit sausage tab icon
 assets/             pixel-art icons for the game cards
 ```

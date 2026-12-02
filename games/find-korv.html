@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Find Korv</title>
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Tiny5&display=swap" rel="stylesheet">
+<style>
+/* Hide and seek in a garden: Korv the sausage dog hides behind one of the bushes.
+   Same handheld-console look as Korv Run. */
+:root{color-scheme:dark;--bg:#1c2416;--ink:#e8f0c8;--dark:#202818}
+*{box-sizing:border-box;min-width:0}
+html{touch-action:manipulation}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font:14px/1.6 "Press Start 2P",ui-monospace,monospace;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+main{min-height:100dvh;display:grid;place-content:center;justify-items:center;gap:20px;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+h1{margin:0;font-size:clamp(20px,5vw,34px);line-height:1.05;font-weight:400;color:#f0c060;text-shadow:3px 3px 0 #6a3a14}
+.shell{width:min(820px,94vw,calc((100dvh - 190px)*1.5));background:#3a4430;padding:clamp(8px,2vw,18px);border-radius:10px 10px 34px 10px;box-shadow:0 0 0 3px #11160d,0 10px 0 #11160d}
+.screen{position:relative;container-type:inline-size;aspect-ratio:3/2;background:#bfe6f5;outline:3px solid #11160d;overflow:hidden;touch-action:none;cursor:pointer}
+canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.hud{position:absolute;top:3cqw;right:3cqw;display:flex;gap:3cqw;font-size:clamp(9px,2.6cqw,22px);color:var(--dark);pointer-events:none}
+.hud.blink{animation:bl .12s steps(1) 6}
+@keyframes bl{50%{visibility:hidden}}
+.topbar{justify-self:stretch;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.home{color:#f0c060;text-decoration:none;font-size:11px;padding:8px 0}
+.home:hover,.home:focus-visible{color:#fff;outline:none;text-decoration:underline}
+.topbar .lang-toggle{background:#3a4430;border-radius:0;box-shadow:0 0 0 2px #11160d}
+.topbar .lang-toggle button{font-size:10px;border-radius:0;color:#e8f0c8;padding:8px 10px}
+.topbar .lang-toggle button.on{background:#f0c060;color:#202818}
+#mute{position:absolute;top:1.4cqw;left:1.4cqw;min-width:44px;min-height:44px;padding:0 1.6cqw;border:0;background:none;color:var(--dark);font:inherit;font-size:clamp(9px,2.2cqw,18px);cursor:pointer}
+#mute:focus-visible{outline:2px solid var(--dark)}
+.box{position:absolute;left:5cqw;right:5cqw;top:14cqw;padding:2.4cqw 3.4cqw;background:#f8f8f0;color:var(--dark);font-size:clamp(9px,2.6cqw,22px);line-height:1.9;border:.6cqw solid var(--dark);border-radius:1.4cqw;box-shadow:inset 0 0 0 .5cqw #f8f8f0,inset 0 0 0 1cqw #5878a8;pointer-events:none}
+.box p{margin:0}
+.box[hidden],.over[hidden]{display:none}
+.arrow{display:inline-block;margin-left:1cqw;animation:bob .7s steps(2) infinite}
+@keyframes bob{50%{transform:translateY(.6cqw)}}
+.over{position:absolute;left:0;right:0;top:9cqw;display:grid;justify-items:center;gap:2.4cqw;pointer-events:none}
+.over h2{margin:0;font-weight:400;font-size:clamp(14px,4.6cqw,40px);color:#fff;text-shadow:.5cqw .5cqw 0 var(--dark)}
+.stars{font-size:clamp(16px,5.4cqw,46px);line-height:1;color:#ffd84d;text-shadow:.5cqw .5cqw 0 var(--dark);letter-spacing:.2em;margin-right:-.2em}
+.stars .off{color:#56604a}
+#next{pointer-events:auto;font:inherit;font-size:clamp(9px,2.6cqw,22px);padding:1.6cqw 3cqw;border:0;border-radius:1cqw;background:var(--dark);color:#f0c060;cursor:pointer;min-height:44px}
+#next:focus-visible{outline:3px solid #f0c060;outline-offset:2px}
+.help{margin:0;max-width:60ch;text-align:center;font-size:10px;line-height:2.2;color:#a8b890}
+@media(orientation:landscape) and (max-height:520px){
+  h1,.help{display:none}
+  main{gap:0;padding-block:max(6px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-bottom))}
+  .shell{width:min(100vw - max(16px,env(safe-area-inset-left)) - max(16px,env(safe-area-inset-right)),150dvh - 60px);padding:6px;border-radius:8px;box-shadow:0 0 0 3px #11160d}
+}
+/* Swedish: Press Start 2P has no proper Å/Ä/Ö, so use Tiny5 (renders smaller, hence ~1.5x sizes) */
+html:lang(sv) body,html:lang(sv) button{font-family:Tiny5,"Press Start 2P",ui-monospace,monospace}
+html:lang(sv) h1,html:lang(sv) .topbar .lang-toggle button{font-family:"Press Start 2P",ui-monospace,monospace}
+html:lang(sv) .home{font-size:16px}
+html:lang(sv) .hud{font-size:clamp(13px,3.9cqw,33px)}
+html:lang(sv) #mute{font-size:clamp(13px,3.3cqw,27px)}
+html:lang(sv) .box{font-size:clamp(13px,3.9cqw,33px);line-height:1.6}
+html:lang(sv) .over h2{font-size:clamp(20px,6.9cqw,60px)}
+html:lang(sv) #next{font-size:clamp(13px,3.9cqw,33px)}
+html:lang(sv) .help{font-size:15px;line-height:1.8}
+@media(prefers-reduced-motion:reduce){.arrow,.hud.blink{animation:none}}
+</style>
+</head>
+<body>
+<main>
+  <div class="topbar"><a class="home" href="../index.html" data-i18n="home">◀ ARCADE</a><span id="langSlot"></span></div>
+  <h1 data-i18n="heading">Find Korv</h1>
+  <div class="shell"><div class="screen" id="screen">
+    <canvas id="c" width="240" height="160"></canvas>
+    <button id="mute" aria-label="Toggle sound" data-i18n-aria="muteAria">♪ ON</button>
+    <div class="hud" id="hud"><span id="rd"></span><span id="st"></span></div>
+    <div class="over" id="over" hidden>
+      <h2 data-i18n="found">FOUND HIM!</h2>
+      <div class="stars" id="stars"></div>
+      <button id="next" data-i18n="next">NEXT ▶</button>
+    </div>
+    <div class="box" id="box">
+      <p data-i18n="intro">KORV is playing hide and seek! Which bush is he hiding behind?</p>
+      <p><span data-i18n="start">TAP or press SPACE to start</span><span class="arrow">▼</span></p>
+    </div>
+  </div></div>
+  <p class="help" data-i18n="help">Tap a bush to peek behind it. Look for his tail sticking out! Arrow keys + Space work too. M mutes.</p>
+</main>
+<script src="../lang.js"></script>
+<script>
+Lang.init({
+  en: { title: 'Find Korv', heading: 'Find Korv', home: '◀ ARCADE', muteAria: 'Toggle sound',
+    intro: 'KORV is playing hide and seek! Which bush is he hiding behind?', start: 'TAP or press SPACE to start',
+    found: 'FOUND HIM!', next: 'NEXT ▶', round: 'ROUND', starsAria: '{n} of 3 stars',
+    help: 'Tap a bush to peek behind it. Look for his tail sticking out! Arrow keys + Space work too. M mutes.',
+    soundOn: '♪ ON', soundOff: '♪ OFF' },
+  sv: { title: 'Hitta Korv', heading: 'Hitta Korv', home: '◀ ARKADEN', muteAria: 'Ljud av/på',
+    intro: 'Korv leker kurragömma! Bakom vilken buske gömmer han sig?', start: 'Tryck på skärmen eller MELLANSLAG för att börja',
+    found: 'DÄR ÄR HAN!', next: 'NÄSTA ▶', round: 'RUNDA', starsAria: '{n} av 3 stjärnor',
+    help: 'Tryck på en buske för att titta bakom den. Leta efter svansen som sticker ut! Piltangenter + mellanslag funkar också. M stänger av ljudet.',
+    soundOn: '♪ på', soundOff: '♪ av' }
+});
+document.getElementById('langSlot').appendChild(Lang.toggle());
+</script>
+<script>
+{
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+const box=document.getElementById('box'),overEl=document.getElementById('over'),starsEl=document.getElementById('stars');
+const hud=document.getElementById('hud'),rdEl=document.getElementById('rd'),stEl=document.getElementById('st');
+const muteBtn=document.getElementById('mute'),nextBtn=document.getElementById('next');
+const W=240,H=160,BW=32,BH=22;
+ctx.imageSmoothingEnabled=false;
+
+// small seeded random, so a bush's dimmed "already checked" copy has the same leaves
+function rng(s){return()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const rnd=(a,b)=>a+Math.random()*(b-a);
+
+function sprite(rows,pal){
+  const c=document.createElement('canvas');c.width=rows[0].length;c.height=rows.length;
+  const x=c.getContext('2d');
+  rows.forEach((r,j)=>[...r].forEach((ch,i)=>{if(pal[ch]){x.fillStyle=pal[ch];x.fillRect(i,j,1,1)}}));
+  return c;
+}
+function flip(src){
+  const c=document.createElement('canvas');c.width=src.width;c.height=src.height;
+  const x=c.getContext('2d');x.scale(-1,1);x.drawImage(src,-src.width,0);return c;
+}
+
+// Bushes: a few overlapping circles, outlined and shaded in pixels
+const SHAPES=[
+  [[8,13,7],[16,9,8],[24,12,7],[11,16,6],[21,16,6]],
+  [[7,14,6],[14,10,7],[21,8,7],[26,14,5],[15,16,6]],
+  [[9,11,8],[22,11,8],[15,15,7],[5,16,5],[27,16,4]],
+];
+function makeBush(shape,flower,dim,seed){
+  const c=document.createElement('canvas');c.width=BW;c.height=BH;
+  const x=c.getContext('2d'),r=rng(seed);
+  const pal=dim?{K:'#26381e',L:'#86a070',G:'#6a8a58',D:'#4e6a40'}:{K:'#1f3a18',L:'#8ed160',G:'#58a840',D:'#357a2c'};
+  const at=(px,py)=>{
+    if(px<0||py<0||px>=BW||py>=BH)return null;
+    let best=null,bd=2;
+    for(const s of shape){const d=Math.hypot(px+.5-s[0],py+.5-s[1])/s[2];if(d<=1&&d<bd){bd=d;best=s}}
+    return best;
+  };
+  const inner=[];
+  for(let py=0;py<BH;py++)for(let px=0;px<BW;px++){
+    const s=at(px,py);if(!s)continue;
+    let col;
+    if(!at(px-1,py)||!at(px+1,py)||!at(px,py-1)||!at(px,py+1))col=pal.K;
+    else{
+      const v=(px+.5-s[0]+py+.5-s[1])/s[2],n=r();
+      col=v<-.75?pal.L:v>.6?pal.D:pal.G;
+      if(n<.07)col=pal.L;else if(n<.14)col=pal.D;
+      if(px>2&&px<BW-3&&py>2&&py<BH-3)inner.push([px,py]);
+    }
+    x.fillStyle=col;x.fillRect(px,py,1,1);
+  }
+  if(flower&&!dim){
+    for(let i=0;i<4;i++){
+      const [fx,fy]=inner[Math.floor(r()*inner.length)];
+      x.fillStyle=flower;x.fillRect(fx-1,fy,3,1);x.fillRect(fx,fy-1,1,3);
+      x.fillStyle='#ffd84d';x.fillRect(fx,fy,1,1);
+    }
+  }
+  return c;
+}
+const FLOWERS=[null,'#ff7eb6',null,'#ffffff','#ff7eb6',null];
+const BUSH=FLOWERS.map((f,i)=>makeBush(SHAPES[i%3],f,false,i*97+5));
+const BUSH_DIM=FLOWERS.map((f,i)=>makeBush(SHAPES[i%3],f,true,i*97+5));
+
+// Brown dachshund (same Korv as Korv Run), 26x11, facing right
+const DOG=[
+'..................KKKK....',
+'.................KLLLLK...',
+'.................KLLELLK..',
+'K...............KDLLLLLLKK',
+'KK..KKKKKKKKKKKKDDLLLLLLLN',
+'.KKKLLLLLLLLLLLLKDDKKKKKK.',
+'..KLLLLLLLLLLLLLLKDK......',
+'..KBBBBBBBBBBBBBBBK.......',
+'...KBBBBBBBBBBBBBK........'];
+const LEGS_A=['...KBK..KBK.....KBK.KBK...','...KK...KK......KK..KK....'];
+const LEGS_B=['..KBK....KBK...KBK....KBK.','..KK.....KK....KK.....KK..'];
+const dogPal={K:'#2a1a10',B:'#73391a',L:'#a65a28',D:'#4e2610',E:'#0c0806',N:'#0c0806'};
+const dogR=[sprite([...DOG,...LEGS_A],dogPal),sprite([...DOG,...LEGS_B],dogPal)];
+const dogL=dogR.map(flip);
+// the tail tip that pokes up over the bush as a hint
+const tailPal={K:'#2a1a10',L:'#a65a28'};
+const TAIL=[sprite(['K..','KLK','.KLK','.KLK','.KLK','.KLK','.KLK','.KLK'].map(r=>r.padEnd(4,'.')),tailPal),
+            sprite(['...K','..KL','.KLK','.KLK','KLK.','KLK.','KLK.','KLK.'],tailPal)];
+
+const heart=sprite(['.K.K.','KRKRK','KRRRK','.KRK.','..K..'],{K:'#7a1030',R:'#ff4d7a'});
+const pointer=sprite(['KKKKKKK','.KWWWK.','..KWK..','...K...'],{K:'#202818',W:'#ffd84d'});
+const cloud=sprite(['.....KKKK.......','...KKWWWWKKK....','.KKWWWWWWWWWKK..','KWWWWWWWWWWWWWK.','.KKKKKKKKKKKKK..'],{K:'#a8c0c8',W:'#ffffff'});
+
+// Who else lives in the bushes
+const CRIT={
+  bird:[sprite(['K...K..','KBK.KB.','.KBBBBKO','..KBBK..','...K.K..'].map(r=>r.padEnd(8,'.')),{K:'#1e2a50',B:'#4a7ae0',O:'#f0a020'}),
+        sprite(['.......','..KKKK..','KBBBBBKO','.KBBBBK.','..KK.K..'].map(r=>r.padEnd(8,'.')),{K:'#1e2a50',B:'#4a7ae0',O:'#f0a020'})],
+  fly:[sprite(['PP.K.PP','PPPKPPP','.PPKPP.','PP.K.PP','P..K..P'],{K:'#2a1a30',P:'#ff9a3c'}),
+       sprite(['.P.K.P.','.PPKPP.','..PKP..','.P.K.P.','...K...'],{K:'#2a1a30',P:'#ff9a3c'})],
+  frog:[sprite(['.KK..KK.','KWEKKEWK','KGGGGGGK','KGLLLLGK','.KG..GK.'],{K:'#1a3a10',G:'#4cc040',L:'#b8f070',W:'#ffffff',E:'#000000'})],
+  hog:[sprite(['...KSKSK..','..KSKSKSK.','.KSKSKSKFK','KSKSKSKFEF','KSKSKSKFFN','.KFK..KFK.'],{K:'#3a2414',S:'#8a6440',F:'#e8c8a0',E:'#000000',N:'#000000'})],
+};
+const KINDS=['bird','fly','frog','hog'];
+
+// Garden background, drawn once
+const bg=document.createElement('canvas');bg.width=W;bg.height=H;
+{
+  const g=bg.getContext('2d');
+  g.fillStyle='#9fd8f0';g.fillRect(0,0,W,H);
+  g.fillStyle='#bfe6f5';g.fillRect(0,22,W,H);
+  g.fillStyle='#d8f0f8';g.fillRect(0,36,W,H);
+  for(let x=0;x<W;x++){
+    const h=Math.round(10+4*Math.sin(x/19)+3*Math.sin(x/7+2));
+    g.fillStyle='#a8d080';g.fillRect(x,56-h,1,h);g.fillStyle='#88b468';g.fillRect(x,56-h,1,1);
+  }
+  // picket fence
+  g.fillStyle='#f4f0e0';g.fillRect(0,46,W,2);g.fillRect(0,52,W,2);
+  for(let x=2;x<W;x+=8){g.fillStyle='#f4f0e0';g.fillRect(x,42,4,15);g.fillRect(x+1,41,2,1);g.fillStyle='#c8c0a8';g.fillRect(x+3,42,1,15)}
+  g.fillStyle='#78bc54';g.fillRect(0,56,W,H-56);
+  g.fillStyle='#6cb04a';for(let y=60;y<H;y+=8)g.fillRect(0,y,W,3);
+  const tuft=sprite(['..K.K..','.KGKGK.','KGGGGGK'],{K:'#3e7a2c',G:'#5ea040'});
+  for(let i=0;i<26;i++)g.drawImage(tuft,rnd(0,W-7)|0,rnd(58,H-3)|0);
+  for(let i=0;i<30;i++){g.fillStyle=['#fff','#ffd84d','#ff9ad0'][i%3];g.fillRect(rnd(0,W)|0,rnd(58,H)|0,1,1)}
+}
+const clouds=[[20,8],[110,18],[190,6]];
+
+// Sound: square-wave blips plus a noise rustle, made on the first tap/key so browsers allow audio
+let ac,muted=false,noise;
+try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+function unlockAudio(){
+  try{
+    ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+    if(ac.state!=='running'){
+      ac.resume();
+      const b=ac.createBufferSource();b.buffer=ac.createBuffer(1,1,22050);b.connect(ac.destination);b.start(0);
+    }
+  }catch(e){}
+}
+for(const ev of ['touchend','click','keydown'])addEventListener(ev,unlockAudio,{capture:true});
+const ok=()=>!muted&&ac&&ac.state==='running';
+function beep(f1,f2,dur,vol=.05,delay=0){
+  if(!ok())return;
+  try{
+    const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+delay;
+    o.type='square';o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(f2,t+dur);
+    g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+    o.connect(g).connect(ac.destination);o.start(t);o.stop(t+dur);
+  }catch(e){}
+}
+function rustle(){
+  if(!ok())return;
+  try{
+    if(!noise){noise=ac.createBuffer(1,ac.sampleRate*.3,ac.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+    const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain(),t=ac.currentTime;
+    s.buffer=noise;f.type='bandpass';f.frequency.value=2600;f.Q.value=.8;
+    g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.18,t+.03);g.gain.exponentialRampToValueAtTime(.001,t+.25);
+    s.connect(f).connect(g).connect(ac.destination);s.start(t);s.stop(t+.3);
+  }catch(e){}
+}
+const SOUNDS={
+  bird:()=>{beep(1800,2600,.06,.04,.1);beep(2000,2900,.06,.04,.2)},
+  fly:()=>beep(1300,1700,.08,.03,.1),
+  frog:()=>{beep(220,140,.12,.06,.1);beep(220,140,.12,.06,.28)},
+  hog:()=>beep(900,700,.06,.04,.12),
+};
+function bark(){beep(520,260,.1,.07);beep(560,280,.12,.07,.16)}
+function fanfare(){[523,659,784,1047].forEach((f,i)=>beep(f,f,.12,.05,.35+i*.1))}
+
+// Game state
+let state='ready',round=0,stars=0,bushes=[],korv=null,misses=0,roundT=0,idle=0,foundT=0;
+let critters=[],hearts=[],sel=0,kbd=false,face=1,tick=0;
+
+function layout(n){
+  const rows=n<=4?1:n<=8?2:3;
+  const ys={1:[110],2:[86,124],3:[74,103,132]}[rows];
+  const base=Math.floor(n/rows),extra=n%rows,out=[];
+  ys.forEach((y,r)=>{
+    const c=base+(r>=rows-extra?1:0),span=W-24-BW,step=c>1?span/(c-1):0;
+    for(let j=0;j<c;j++){
+      const x=12+(c>1?j*step:span/2)+rnd(-5,5)+(r%2?6:-6);
+      out.push({x:Math.round(Math.max(3,Math.min(W-BW-3,x))),y:Math.round(y+rnd(-3,3)),row:r,v:Math.floor(Math.random()*BUSH.length),checked:false,shake:0,born:0});
+    }
+  });
+  out.forEach((b,i)=>b.born=i*3);
+  return out;
+}
+function hud_(){rdEl.textContent=Lang.t('round')+' '+round;stEl.textContent='★ '+stars}
+
+function newRound(){
+  round++;
+  bushes=layout(Math.min(2+round,6));
+  korv=bushes[Math.floor(Math.random()*bushes.length)];
+  face=Math.random()<.5?1:-1;
+  misses=0;roundT=0;idle=0;foundT=0;critters=[];hearts=[];
+  sel=Math.min(sel,bushes.length-1);
+  state='play';overEl.hidden=true;hud_();
+}
+
+function peek(b){
+  if(state!=='play'||roundT<b.born+6)return;
+  idle=0;
+  if(b===korv){
+    state='found';foundT=0;b.shake=14;rustle();bark();fanfare();
+    const got=misses===0?3:misses<=2?2:1;stars+=got;hud_();
+    starsEl.innerHTML='★'.repeat(got)+'<span class="off">'+'★'.repeat(3-got)+'</span>';
+    starsEl.setAttribute('aria-label',Lang.t('starsAria',{n:got}));starsEl.dataset.n=got;
+    hud.classList.remove('blink');void hud.offsetWidth;hud.classList.add('blink');
+    return;
+  }
+  b.shake=16;rustle();
+  if(b.checked)return;
+  b.checked=true;misses++;
+  const kind=KINDS[Math.floor(Math.random()*KINDS.length)];
+  critters.push({kind,b,x:b.x+BW/2-4,y:b.y+2,t:0,dir:b.x<W/2?1:-1});
+  SOUNDS[kind]();
+}
+
+// Made for toddlers: Korv never hides completely. His back end and tail stick out of the side of
+// his bush, wiggling, so there is always something to spot.
+function hiddenPos(){
+  const wig=Math.floor(tick/9)%2;
+  return {x:face>0?korv.x-11-wig:korv.x+BW-15+wig,y:korv.y+BH-12};
+}
+
+function update(k){
+  tick+=k;
+  for(const c of clouds)c[0]=c[0]>W?-16:c[0]+.05*k;
+  if(state==='ready')return;
+  roundT+=k;idle+=k;
+  for(const b of bushes)b.shake=Math.max(0,b.shake-k);
+  for(const c of critters){
+    c.t+=k;
+    if(c.kind==='bird'){if(c.t>10){c.x+=c.dir*1.3*k;c.y-=.9*k}else c.y-=.6*k}
+    else if(c.kind==='fly'){c.y-=.45*k;c.x+=(Math.sin(c.t*.12)*.9+c.dir*.3)*k}
+    else if(c.kind==='frog'){c.x+=c.dir*.7*k}
+  }
+  critters=critters.filter(c=>c.t<(c.kind==='hog'?90:c.kind==='frog'?96:160)&&c.x>-12&&c.x<W+12&&c.y>-12);
+  if(state==='found'){
+    foundT+=k;
+    if(foundT>30&&Math.floor(foundT)%14===0&&hearts.length<10)hearts.push({x:korv.x+(face>0?BW-6:2)+rnd(-3,3),y:korv.y+6,t:0});
+    if(foundT>45&&overEl.hidden){overEl.hidden=false}
+  }
+  for(const h of hearts){h.t+=k;h.y-=.35*k;h.x+=Math.sin(h.t*.1)*.2*k}
+  hearts=hearts.filter(h=>h.t<90);
+}
+
+function bushOffset(b){
+  const appear=roundT-b.born;
+  const drop=appear<8?Math.round((8-appear)):0;
+  const sh=b.shake>0?(Math.floor(b.shake/2)%2?1:-1):0;
+  return [sh,drop];
+}
+// Korv during the "found" hop: rises behind the bush, lands in front of it
+function korvPos(){
+  const p=Math.min(1,foundT/34),h=hiddenPos();
+  const x0=h.x,x1=korv.x+3,y0=h.y,y1=korv.y+BH-9;
+  return {x:Math.round(x0+(x1-x0)*p),y:Math.round(y0+(y1-y0)*p-Math.sin(p*Math.PI)*24),front:p>.5};
+}
+
+function draw(){
+  ctx.drawImage(bg,0,0);
+  for(const [x,y] of clouds)ctx.drawImage(cloud,Math.round(x),y);
+  if(state==='ready'){
+    // a peek at the hero before the game starts
+    ctx.drawImage(dogR[Math.floor(tick/20)%2],W/2-13,H-24);
+    return;
+  }
+  const kp=state==='found'?korvPos():null;
+  const order=[...bushes].sort((a,b)=>a.y-b.y);
+  for(const b of order){
+    if(roundT<b.born)continue;
+    const [sx,dy]=bushOffset(b);
+    if(b===korv){
+      if(state==='play'){
+        const h=hiddenPos();
+        ctx.drawImage((face>0?dogR:dogL)[Math.floor(tick/18)%2],h.x+sx,h.y+dy);
+        // and every couple of seconds the tail flicks up over the bush too
+        if(roundT>30&&roundT%150<50)ctx.drawImage(TAIL[Math.floor(tick/7)%2],(face>0?b.x+6:b.x+BW-10)+sx,b.y-2+dy);
+      }
+      if(kp&&!kp.front)ctx.drawImage((face>0?dogR:dogL)[0],kp.x,kp.y);
+    }
+    for(const c of critters)if(c.kind==='hog'&&c.b===b){
+      const up=c.t<12?c.t/12:c.t<70?1:Math.max(0,1-(c.t-70)/14);
+      ctx.drawImage(CRIT.hog[0],b.x+BW/2-5,Math.round(b.y+8-up*9));
+    }
+    ctx.drawImage((b.checked?BUSH_DIM:BUSH)[b.v],b.x+sx,b.y+dy);
+  }
+  for(const c of critters){
+    if(c.kind==='hog')continue;
+    const fr=CRIT[c.kind],img=fr[Math.floor(c.t/6)%fr.length];
+    let y=c.y;
+    if(c.kind==='frog'){const ph=(c.t%32)/32;y=c.b.y+BH-6-Math.sin(ph*Math.PI)*12}
+    ctx.save();
+    if(c.dir<0){ctx.translate(Math.round(c.x)+img.width,0);ctx.scale(-1,1);ctx.drawImage(img,0,Math.round(y))}
+    else ctx.drawImage(img,Math.round(c.x),Math.round(y));
+    ctx.restore();
+  }
+  if(kp&&kp.front){
+    const wag=foundT>34?Math.floor(foundT/8)%2:0;
+    ctx.drawImage((face>0?dogR:dogL)[wag],kp.x,kp.y-(foundT>34&&Math.floor(foundT/16)%4===0?2:0));
+  }
+  for(const h of hearts)ctx.drawImage(heart,Math.round(h.x),Math.round(h.y));
+  if(kbd&&state==='play'&&bushes[sel]){
+    const b=bushes[sel];
+    ctx.drawImage(pointer,b.x+BW/2-3,b.y-9+(Math.floor(tick/20)%2));
+  }
+}
+
+let last=performance.now();
+function loop(now){
+  const k=Math.max(0,Math.min(3,(now-last)/16.667));last=now;
+  update(k);draw();requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+function advance(){
+  if(state==='ready'){box.hidden=true;newRound();return true}
+  if(state==='found'&&foundT>45){newRound();return true}
+  return false;
+}
+
+// keyboard: arrows pick a bush, Space/Enter peeks
+function move(dx,dy){
+  if(!bushes.length)return;
+  const cur=bushes[sel];
+  if(dx){
+    const row=bushes.filter(b=>b.row===cur.row).sort((a,b)=>a.x-b.x);
+    const i=row.indexOf(cur),nx=row[(i+dx+row.length)%row.length];
+    sel=bushes.indexOf(nx);
+  }else{
+    const row=bushes.filter(b=>b.row===cur.row+dy);
+    if(!row.length)return;
+    row.sort((a,b)=>Math.abs(a.x-cur.x)-Math.abs(b.x-cur.x));
+    sel=bushes.indexOf(row[0]);
+  }
+}
+const KEYS={ArrowLeft:[-1,0],KeyA:[-1,0],ArrowRight:[1,0],KeyD:[1,0],ArrowUp:[0,-1],KeyW:[0,-1],ArrowDown:[0,1],KeyS:[0,1]};
+addEventListener('keydown',e=>{
+  if(e.code==='KeyM'){toggleMute();return}
+  if(e.target.closest&&e.target.closest('button,a'))return; // let focused buttons/links do their own thing
+  if(e.code==='Space'||e.code==='Enter'){
+    e.preventDefault();if(e.repeat)return;
+    if(advance())return;
+    if(state==='play'){kbd=true;peek(bushes[sel])}
+    return;
+  }
+  if(KEYS[e.code]&&state==='play'){e.preventDefault();idle=0;if(kbd)move(...KEYS[e.code]);kbd=true}
+});
+
+const screenEl=document.getElementById('screen');
+document.addEventListener('pointerdown',e=>{
+  if(e.target.closest('#mute,#next,.home,.lang-toggle'))return;
+  if(advance()){e.preventDefault();return}
+  if(state!=='play'||!e.target.closest('#screen'))return;
+  e.preventDefault();kbd=false;
+  const r=cv.getBoundingClientRect();
+  const x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;
+  // front bushes first; a little extra margin makes small fingers count
+  const h=hiddenPos();
+  if(x>=h.x-2&&x<h.x+28&&y>=h.y-3&&y<h.y+14){peek(korv);return}
+  const hit=[...bushes].sort((a,b)=>b.y-a.y).find(b=>x>=b.x-1&&x<b.x+BW+1&&y>=b.y+1&&y<b.y+BH+3);
+  if(hit){sel=bushes.indexOf(hit);peek(hit)}
+});
+nextBtn.addEventListener('click',e=>{e.stopPropagation();if(state==='found')newRound()});
+function toggleMute(){muted=!muted;muteBtn.textContent=Lang.t(muted?'soundOff':'soundOn')}
+muteBtn.addEventListener('click',toggleMute);
+muteBtn.textContent=Lang.t('soundOn');
+Lang.onChange(()=>{
+  muteBtn.textContent=Lang.t(muted?'soundOff':'soundOn');
+  if(round)hud_();
+  if(starsEl.dataset.n)starsEl.setAttribute('aria-label',Lang.t('starsAria',{n:starsEl.dataset.n}));
+});
+}
+</script>
+</body>
+</html>
