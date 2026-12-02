@@ -18,6 +18,8 @@ The whole arcade is in **English and Swedish**. Use the EN | SV switch on any pa
 | ➗ [Math Dash](games/math-dash.html) | Pick +, −, ×, ÷ or a mix and how many questions (5–30), then race the stopwatch. Personal best per setting. | Type the answer (it moves on automatically when it's right). Big number pad on phones. |
 | 🌍 [Korv's World Tour](games/korv-world-tour.html) | A geography quiz: find the country shown (flag + name, flag only, or name only; names only on Windows) and Korv the sausage dog runs there. Pick a region, 10 or all countries, English or Swedish names. | Click/tap the country. Scroll or pinch to zoom, drag to pan. |
 | 🌳 [Find Korv](games/find-korv.html) | Hide and seek: Korv the sausage dog is hiding behind one of the bushes. Peek behind them to find him; birds, frogs, butterflies and hedgehogs live there too. Made for toddlers: his tail always sticks out of his bush. One more bush each round, up to 6. | Tap/click a bush. Arrow keys pick a bush, Space peeks. |
+| 🐾 [Pat Korv](games/pat-korv.html) | A toddler toy: pat Korv's head, stroke his back and rub his tummy. He wags, rolls over and kicks his leg, falls asleep if left alone, and a heart meter fills up for a little party. No score, no losing. | Tap or stroke Korv. Keys: Space pats, ↓ tummy, → strokes. M mutes. |
+| 💩 [Poop Patrol](games/poop-patrol.html) | Korv is out for a walk in the park and keeps pooping. Bag it (up to 3 at a time) and take it to a bin; bigger loads score more. If 6 poops are lying around at once, it's too stinky! | Arrow keys / WASD, swipe, or the on-screen d-pad on phones. |
 
 ## Play locally
 
@@ -26,7 +28,7 @@ Open `index.html` in a browser. That's it.
 ## Structure
 
 ```
-index.html          the arcade landing page
+index.html          the arcade landing page (tabs: Korv's Adventures / More Games)
 lang.js             shared English/Swedish switch used by every page
 games/
   korv-run.html
@@ -37,6 +39,8 @@ games/
   math-dash.html
   korv-world-tour.html
   find-korv.html
+  pat-korv.html
+  poop-patrol.html
 favicon.svg         the 8-bit sausage tab icon
 assets/             pixel-art icons for the game cards
 ```
@@ -47,7 +51,7 @@ assets/             pixel-art icons for the game cards
 2. Add a back link near the top of it: `<a href="../index.html">← Arcade</a>`.
 3. Load `../lang.js` and put the game's text in `Lang.init({ en: {...}, sv: {...} })` (see the comment at the top of `lang.js`).
 4. Add a 16×16 pixel-art icon to `assets/`.
-5. Add a new cabinet card (with English and Swedish descriptions in the homepage dictionary) to the `<main class="games">` section in `index.html`.
+5. Add a new cabinet card (with English and Swedish descriptions in the homepage dictionary) in `index.html`: under `<main id="korv">` if Korv stars in it, otherwise under `<main id="more">`.
 
 ## Hosting
 

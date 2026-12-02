@@ -35,7 +35,7 @@
     font-size: clamp(22px, 5vw, 48px); margin-top: 14px; color: var(--yellow);
     text-shadow: 0 0 6px var(--yellow), 0 0 24px #ff8a00;
   }
-  .tagline { margin: 28px 0 44px; font-size: 11px; color: #c9b6ff; text-align: center; line-height: 2; }
+  .tagline { margin: 28px 0 36px; font-size: 11px; color: #c9b6ff; text-align: center; line-height: 2; }
   .tagline .blink { animation: blink 1s steps(1) infinite; color: var(--pink); }
   .games { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 32px; width: 100%; max-width: 760px; }
   .cab {
@@ -67,6 +67,16 @@
   html:lang(sv) .cab p { font-size: 15px; line-height: 1.5; }
   html:lang(sv) .cab .play { font-size: 16px; padding: 8px 16px; }
   html:lang(sv) footer { font-size: 13px; line-height: 1.6; }
+  .tabs { display: flex; gap: 14px; margin-bottom: 32px; flex-wrap: wrap; justify-content: center; }
+  .tab {
+    font: inherit; font-size: 11px; color: var(--cyan); background: #1a0838; cursor: pointer;
+    border: 3px solid var(--cyan); border-radius: 10px; padding: 14px 18px; min-height: 44px;
+    box-shadow: 0 0 10px rgba(63,246,255,.4); opacity: .7; transition: opacity .15s, box-shadow .15s;
+  }
+  .tab:hover, .tab:focus-visible { opacity: 1; outline: none; box-shadow: 0 0 18px var(--cyan); }
+  .tab[aria-selected="true"] { opacity: 1; background: var(--cyan); color: var(--bg); box-shadow: 0 0 22px var(--cyan); }
+  .games[hidden] { display: none; }
+  html:lang(sv) .tab { font-size: 16px; padding: 10px 18px; }
   .lang-corner { position: fixed; top: 14px; right: 14px; z-index: 5; }
   .lang-corner .lang-toggle { background: rgba(13,2,33,.85); border: 2px solid var(--cyan); box-shadow: 0 0 10px var(--cyan); color: var(--cyan); }
   .lang-corner .lang-toggle button { font-family: 'Press Start 2P', monospace; font-size: 10px; padding: 8px 10px; }
@@ -84,41 +94,21 @@
   </div>
   <p class="tagline"><span data-i18n="tagline">Hot dogs. High scores. No refunds.</span><br><span class="blink" data-i18n="coin">INSERT COIN ▶</span></p>
 
-  <main class="games">
+  <div class="tabs" role="tablist" aria-label="Game groups" data-i18n-aria="tabsAria">
+    <button class="tab" role="tab" id="tab-korv" aria-controls="korv" data-i18n="tabKorv">KORV'S ADVENTURES</button>
+    <button class="tab" role="tab" id="tab-more" aria-controls="more" data-i18n="tabMore">MORE GAMES</button>
+  </div>
+  <main class="games" id="korv" role="tabpanel" aria-labelledby="tab-korv">
     <a class="cab" href="games/korv-run.html" style="--c: var(--yellow)">
       <div class="screen"><img data-i18n-alt="altRun" src="assets/korv-run.svg" alt="Pixel dachshund"></div>
       <h2>KORV RUN</h2>
       <p data-i18n-html="descRun">Help the sausage dog<br>leap over the stones!</p>
       <span class="play" data-i18n="start">PRESS START</span>
     </a>
-    <a class="cab" href="games/fireworks-smash.html" style="--c: var(--cyan)">
-      <div class="screen"><img data-i18n-alt="altFire" src="assets/fireworks-smash.svg" alt="Pixel firework"></div>
-      <h2>FIREWORKS SMASH</h2>
-      <p data-i18n-html="descFire">Mash the keyboard.<br>Light up the sky.</p>
-      <span class="play" data-i18n="start">PRESS START</span>
-    </a>
-    <a class="cab" href="games/fork-pop.html" style="--c: var(--pink)">
-      <div class="screen"><img data-i18n-alt="altFork" src="assets/fork-pop.svg" alt="Pixel balloon and fork"></div>
-      <h2>FORK POP</h2>
-      <p data-i18n-html="descFork">Stab balloons with a fork.<br>60 seconds. Go!</p>
-      <span class="play" data-i18n="start">PRESS START</span>
-    </a>
     <a class="cab" href="games/korv-crossing.html" style="--c: #7dff6a">
       <div class="screen"><img data-i18n-alt="altCross" src="assets/korv-crossing.svg" alt="Pixel tractor"></div>
       <h2>KORV CROSSING</h2>
       <p data-i18n-html="descCross">Get the sausage dog<br>past the tractors.</p>
-      <span class="play" data-i18n="start">PRESS START</span>
-    </a>
-    <a class="cab" href="games/letter-doodle.html" style="--c: #ffa53f">
-      <div class="screen"><img data-i18n-alt="altLetter" src="assets/letter-doodle.svg" alt="Pixel letter A and pencil"></div>
-      <h2>LETTER DOODLE</h2>
-      <p data-i18n-html="descLetter">See a letter, draw a letter.<br>Big or small!</p>
-      <span class="play" data-i18n="start">PRESS START</span>
-    </a>
-    <a class="cab" href="games/math-dash.html" style="--c: #b388ff">
-      <div class="screen"><img data-i18n-alt="altMath" src="assets/math-dash.svg" alt="Pixel chalkboard with sums"></div>
-      <h2>MATH DASH</h2>
-      <p data-i18n-html="descMath">Pick your sums.<br>Beat the clock!</p>
       <span class="play" data-i18n="start">PRESS START</span>
     </a>
     <a class="cab" href="games/korv-world-tour.html" style="--c: #4cc9f0">
@@ -133,6 +123,44 @@
       <p data-i18n-html="descFind">Korv is hiding in the bushes.<br>Can you find him?</p>
       <span class="play" data-i18n="start">PRESS START</span>
     </a>
+    <a class="cab" href="games/pat-korv.html" style="--c: #ff8fc8">
+      <div class="screen"><img data-i18n-alt="altPat" src="assets/pat-korv.svg" alt="Pixel dachshund with a heart"></div>
+      <h2 data-i18n="patName">PAT KORV</h2>
+      <p data-i18n-html="descPat">Give Korv pats and belly rubs.<br>He loves it!</p>
+      <span class="play" data-i18n="start">PRESS START</span>
+    </a>
+    <a class="cab" href="games/poop-patrol.html" style="--c: #c8a05a">
+      <div class="screen"><img data-i18n-alt="altPoop" src="assets/poop-patrol.svg" alt="Pixel poop with flies"></div>
+      <h2 data-i18n="poopName">POOP PATROL</h2>
+      <p data-i18n-html="descPoop">Korv poops all over the park.<br>Bag it and bin it!</p>
+      <span class="play" data-i18n="start">PRESS START</span>
+    </a>
+  </main>
+  <main class="games" id="more" role="tabpanel" aria-labelledby="tab-more" hidden>
+    <a class="cab" href="games/fireworks-smash.html" style="--c: var(--cyan)">
+      <div class="screen"><img data-i18n-alt="altFire" src="assets/fireworks-smash.svg" alt="Pixel firework"></div>
+      <h2>FIREWORKS SMASH</h2>
+      <p data-i18n-html="descFire">Mash the keyboard.<br>Light up the sky.</p>
+      <span class="play" data-i18n="start">PRESS START</span>
+    </a>
+    <a class="cab" href="games/fork-pop.html" style="--c: var(--pink)">
+      <div class="screen"><img data-i18n-alt="altFork" src="assets/fork-pop.svg" alt="Pixel balloon and fork"></div>
+      <h2>FORK POP</h2>
+      <p data-i18n-html="descFork">Stab balloons with a fork.<br>60 seconds. Go!</p>
+      <span class="play" data-i18n="start">PRESS START</span>
+    </a>
+    <a class="cab" href="games/letter-doodle.html" style="--c: #ffa53f">
+      <div class="screen"><img data-i18n-alt="altLetter" src="assets/letter-doodle.svg" alt="Pixel letter A and pencil"></div>
+      <h2>LETTER DOODLE</h2>
+      <p data-i18n-html="descLetter">See a letter, draw a letter.<br>Big or small!</p>
+      <span class="play" data-i18n="start">PRESS START</span>
+    </a>
+    <a class="cab" href="games/math-dash.html" style="--c: #b388ff">
+      <div class="screen"><img data-i18n-alt="altMath" src="assets/math-dash.svg" alt="Pixel chalkboard with sums"></div>
+      <h2>MATH DASH</h2>
+      <p data-i18n-html="descMath">Pick your sums.<br>Beat the clock!</p>
+      <span class="play" data-i18n="start">PRESS START</span>
+    </a>
   </main>
 
   <footer><span data-i18n="footer1">© 2026 KORVKIOSKEN AMUSEMENTS</span><br><span data-i18n="footer2">MUSTARD NOT INCLUDED</span></footer>
@@ -143,30 +171,64 @@
 Lang.init({
   en: {
     title: 'Arcade Korvkiosken',
+    tabKorv: "KORV'S ADVENTURES", tabMore: 'MORE GAMES', tabsAria: 'Game groups',
     open: '★ OPEN 24/7 ★', tagline: 'Hot dogs. High scores. No refunds.', coin: 'INSERT COIN ▶', start: 'PRESS START',
     descRun: 'Help the sausage dog<br>leap over the stones!', descFire: 'Mash the keyboard.<br>Light up the sky.',
     descFork: 'Stab balloons with a fork.<br>60 seconds. Go!', descCross: 'Get the sausage dog<br>past the tractors.',
     descLetter: 'See a letter, draw a letter.<br>Big or small!', descMath: 'Pick your sums.<br>Beat the clock!',
     descTour: 'Find the country on the map.<br>Korv runs there!', tourName: "KORV'S WORLD TOUR",
     descFind: 'Korv is hiding in the bushes.<br>Can you find him?', findName: 'FIND KORV',
+    descPat: 'Give Korv pats and belly rubs.<br>He loves it!', patName: 'PAT KORV',
+    descPoop: 'Korv poops all over the park.<br>Bag it and bin it!', poopName: 'POOP PATROL',
     altRun: 'Pixel dachshund', altFire: 'Pixel firework', altFork: 'Pixel balloon and fork', altCross: 'Pixel tractor',
-    altLetter: 'Pixel letter A and pencil', altMath: 'Pixel chalkboard with sums', altTour: 'Pixel globe with a map pin', altFind: "Pixel bush with a dog's tail poking out",
+    altLetter: 'Pixel letter A and pencil', altMath: 'Pixel chalkboard with sums', altTour: 'Pixel globe with a map pin', altFind: "Pixel bush with a dog's tail poking out", altPat: 'Pixel dachshund with a heart', altPoop: 'Pixel poop with flies',
     footer1: '© 2026 KORVKIOSKEN AMUSEMENTS', footer2: 'MUSTARD NOT INCLUDED'
   },
   sv: {
     title: 'Arcade Korvkiosken',
+    tabKorv: 'Korvs äventyr', tabMore: 'Fler spel', tabsAria: 'Spelgrupper',
     open: '★ ÖPPET DYGNET RUNT ★', tagline: 'Varmkorv. Rekord. Inga returer.', coin: 'SÄTT IN MYNT ▶', start: 'STARTA',
     descRun: 'Hjälp taxen att hoppa<br>över stenarna!', descFire: 'Hamra på tangenterna.<br>Lys upp himlen.',
     descFork: 'Stick hål på ballonger med en gaffel.<br>60 sekunder. Kör!', descCross: 'Hjälp taxen förbi<br>traktorerna.',
     descLetter: 'Se en bokstav, rita en bokstav.<br>Stor eller liten!', descMath: 'Välj räknesätt.<br>Slå klockan!',
     descTour: 'Hitta landet på kartan.<br>Korv springer dit!', tourName: 'KORVS VÄRLDSRESA',
     descFind: 'Korv gömmer sig i buskarna.<br>Kan du hitta honom?', findName: 'HITTA KORV',
+    descPat: 'Klappa Korv och kittla magen.<br>Han älskar det!', patName: 'KLAPPA KORV',
+    descPoop: 'Korv bajsar i hela parken.<br>Plocka upp och släng!', poopName: 'BAJSPATRULLEN',
     altRun: 'Pixlig tax', altFire: 'Pixligt fyrverkeri', altFork: 'Pixlig ballong och gaffel', altCross: 'Pixlig traktor',
-    altLetter: 'Pixligt A och penna', altMath: 'Pixlig griffeltavla med tal', altTour: 'Pixlig jordglob med kartnål', altFind: 'Pixlig buske med en hundsvans som sticker upp',
+    altLetter: 'Pixligt A och penna', altMath: 'Pixlig griffeltavla med tal', altTour: 'Pixlig jordglob med kartnål', altFind: 'Pixlig buske med en hundsvans som sticker upp', altPat: 'Pixlig tax med ett hjärta', altPoop: 'Pixligt bajs med flugor',
     footer1: '© 2026 KORVKIOSKEN NÖJEN', footer2: 'SENAP INGÅR EJ'
   }
 });
 document.getElementById('langCorner').appendChild(Lang.toggle());
+
+// Tabs: Korv's adventures / more games. Remembered (and #korv / #more links work) so the back link from a game lands on the same tab.
+{
+  const tabs = [...document.querySelectorAll('.tab')];
+  function show(id, focus) {
+    if (!document.getElementById(id)) id = 'korv';
+    tabs.forEach(t => {
+      const on = t.getAttribute('aria-controls') === id;
+      t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1;
+      document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
+      if (on && focus) t.focus();
+    });
+    try { localStorage.setItem('arcade-tab', id); } catch (e) {}
+  }
+  tabs.forEach((t, i) => {
+    t.addEventListener('click', () => { show(t.getAttribute('aria-controls')); history.replaceState(null, '', '#' + t.getAttribute('aria-controls')); });
+    t.addEventListener('keydown', e => {
+      const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      e.preventDefault();
+      const n = tabs[(i + d + tabs.length) % tabs.length];
+      show(n.getAttribute('aria-controls'), true);
+    });
+  });
+  let start = location.hash.slice(1);
+  if (!start) try { start = localStorage.getItem('arcade-tab'); } catch (e) {}
+  show(start || 'korv');
+}
 </script>
 </body>
 </html>

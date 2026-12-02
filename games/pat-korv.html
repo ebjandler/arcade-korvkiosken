@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Pat Korv</title>
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Tiny5&display=swap" rel="stylesheet">
+<style>
+/* A toddler toy, not a game: give Korv pats, back strokes and tummy rubs and he gets happy.
+   No score, no losing. Same handheld-console look as Korv Run and Find Korv. */
+:root{color-scheme:dark;--bg:#1c2416;--ink:#e8f0c8;--dark:#202818}
+*{box-sizing:border-box;min-width:0}
+html{touch-action:manipulation}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font:14px/1.6 "Press Start 2P",ui-monospace,monospace;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+main{min-height:100dvh;display:grid;place-content:center;justify-items:center;gap:20px;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+h1{margin:0;font-size:clamp(20px,5vw,34px);line-height:1.05;font-weight:400;color:#f0c060;text-shadow:3px 3px 0 #6a3a14}
+.shell{width:min(820px,94vw,calc((100dvh - 190px)*1.5));background:#3a4430;padding:clamp(8px,2vw,18px);border-radius:10px 10px 34px 10px;box-shadow:0 0 0 3px #11160d,0 10px 0 #11160d}
+.screen{position:relative;container-type:inline-size;aspect-ratio:3/2;background:#f2dcb4;outline:3px solid #11160d;overflow:hidden;touch-action:none;cursor:pointer}
+canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.topbar{justify-self:stretch;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.home{color:#f0c060;text-decoration:none;font-size:11px;padding:8px 0}
+.home:hover,.home:focus-visible{color:#fff;outline:none;text-decoration:underline}
+.topbar .lang-toggle{background:#3a4430;border-radius:0;box-shadow:0 0 0 2px #11160d}
+.topbar .lang-toggle button{font-size:10px;border-radius:0;color:#e8f0c8;padding:8px 10px}
+.topbar .lang-toggle button.on{background:#f0c060;color:#202818}
+#mute{position:absolute;top:1.4cqw;left:1.4cqw;min-width:44px;min-height:44px;padding:0 1.6cqw;border:0;background:none;color:var(--dark);font:inherit;font-size:clamp(9px,2.2cqw,18px);cursor:pointer}
+#mute:focus-visible{outline:2px solid var(--dark)}
+.help{margin:0;max-width:60ch;text-align:center;font-size:10px;line-height:2.2;color:#a8b890}
+@media(orientation:landscape) and (max-height:520px){
+  h1,.help{display:none}
+  main{gap:0;padding-block:max(6px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-bottom))}
+  .shell{width:min(100vw - max(16px,env(safe-area-inset-left)) - max(16px,env(safe-area-inset-right)),150dvh - 60px);padding:6px;border-radius:8px;box-shadow:0 0 0 3px #11160d}
+}
+/* Swedish: Press Start 2P has no proper Å/Ä/Ö, so use Tiny5 (renders smaller, hence ~1.5x sizes) */
+html:lang(sv) body,html:lang(sv) button{font-family:Tiny5,"Press Start 2P",ui-monospace,monospace}
+html:lang(sv) h1,html:lang(sv) .topbar .lang-toggle button{font-family:"Press Start 2P",ui-monospace,monospace}
+html:lang(sv) .home{font-size:16px}
+html:lang(sv) #mute{font-size:clamp(13px,3.3cqw,27px)}
+html:lang(sv) .help{font-size:15px;line-height:1.8}
+</style>
+</head>
+<body>
+<main>
+  <div class="topbar"><a class="home" href="../index.html" data-i18n="home">◀ ARCADE</a><span id="langSlot"></span></div>
+  <h1 data-i18n="heading">Pat Korv</h1>
+  <div class="shell"><div class="screen" id="screen">
+    <canvas id="c" width="240" height="160" role="img" aria-label="Korv the sausage dog lying on a rug" data-i18n-aria="canvasAria"></canvas>
+    <button id="mute" aria-label="Toggle sound" data-i18n-aria="muteAria">♪ ON</button>
+  </div></div>
+  <p class="help" data-i18n="help">Pat his head, stroke his back, tickle his tummy! Keys: Space pats, ↓ tummy, → strokes. M mutes.</p>
+</main>
+<script src="../lang.js"></script>
+<script>
+Lang.init({
+  en: { title: 'Pat Korv', heading: 'Pat Korv', home: '◀ ARCADE', muteAria: 'Toggle sound',
+    canvasAria: 'Korv the sausage dog lying on a rug',
+    help: 'Pat his head, stroke his back, tickle his tummy! Keys: Space pats, ↓ tummy, → strokes. M mutes.',
+    soundOn: '♪ ON', soundOff: '♪ OFF' },
+  sv: { title: 'Klappa Korv', heading: 'Klappa Korv', home: '◀ ARKADEN', muteAria: 'Ljud av/på',
+    canvasAria: 'Korv, taxen, ligger på en matta',
+    help: 'Klappa huvudet, stryk över ryggen, kittla magen! Tangenter: mellanslag klappar, ↓ magen, → stryker. M stänger av ljudet.',
+    soundOn: '♪ på', soundOff: '♪ av' }
+});
+document.getElementById('langSlot').appendChild(Lang.toggle());
+</script>
+<script>
+{
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+const muteBtn=document.getElementById('mute'),screenEl=document.getElementById('screen');
+const W=240,H=160;
+ctx.imageSmoothingEnabled=false;
+const rnd=(a,b)=>a+Math.random()*(b-a);
+
+// Korv's colours (same as the Korv Run sprite)
+const K='#2a1a10',L='#a65a28',B='#73391a',D='#4e2610',HI='#c47838',PAW='#c47838',
+      BELLY='#e8b888',NOSE='#0c0806',TONGUE='#ff6f8f',COLLAR='#d23a3a',TAG='#ffd84d';
+
+// pixel ellipse, one row at a time so the edges stay crisp
+function ell(g,cx,cy,rx,ry,col){
+  g.fillStyle=col;
+  for(let y=-ry;y<=ry;y++){
+    const w=Math.round(rx*Math.sqrt(Math.max(0,1-(y*y)/(ry*ry))));
+    g.fillRect(Math.round(cx-w),Math.round(cy+y),w*2+1,1);
+  }
+}
+function oell(cx,cy,rx,ry,col){ell(ctx,cx,cy,rx+1,ry+1,K);ell(ctx,cx,cy,rx,ry,col)}
+function orect(x,y,w,h,col){ctx.fillStyle=K;ctx.fillRect(x-1,y-1,w+2,h+2);ctx.fillStyle=col;ctx.fillRect(x,y,w,h)}
+function px(x,y,col,w=1,h=1){ctx.fillStyle=col;ctx.fillRect(x,y,w,h)}
+function sprite(rows,pal){
+  const c=document.createElement('canvas');c.width=rows[0].length;c.height=rows.length;
+  const x=c.getContext('2d');
+  rows.forEach((r,j)=>[...r].forEach((ch,i)=>{if(pal[ch]){x.fillStyle=pal[ch];x.fillRect(i,j,1,1)}}));
+  return c;
+}
+const heart=sprite(['.KK.KK.','KRRKRRK','KRWRRRK','KRRRRRK','.KRRRK.','..KRK..','...K...'],{K:'#7a1030',R:'#ff4d7a',W:'#ffc0d0'});
+const heartEmpty=sprite(['.KK.KK.','KEEKEEK','KEEEEEK','KEEEEEK','.KEEEK.','..KEK..','...K...'],{K:'#7a5a40',E:'#f8ecd4'});
+const hand=sprite(['....KK......','...KWWK.....','...KWWK.....','...KWWKKKK..','.KKKWWWWWWKK','KWWKWWWWWWWK','KWWWWWWWWWWK','.KWWWWWWWWWK','..KWWWWWWWK.','...KWWWWWK..','....KKKKK...'],{K:'#202818',W:'#fff4e0'});
+const zBig=sprite(['KKKKKKK','KZZZZZK','KKKKZK.','..KZK..','.KZKKKK','KZZZZZK','KKKKKKK'],{K:'#fff4e0',Z:'#3a5a98'});
+const zSmall=sprite(['KKKKK','KZZZK','KKZKK','KZZZK','KKKKK'],{K:'#fff4e0',Z:'#3a5a98'});
+const cloud=sprite(['...KKKK....','.KKWWWWKK..','KWWWWWWWWK.','.KKKKKKKK..'],{K:'#a8c0c8',W:'#ffffff'});
+
+// The living room, drawn once
+const bg=document.createElement('canvas');bg.width=W;bg.height=H;
+{
+  const g=bg.getContext('2d');
+  g.fillStyle='#f2dcb4';g.fillRect(0,0,W,92);
+  g.fillStyle='#ead0a4';for(let x=0;x<W;x+=12)g.fillRect(x,0,4,92);
+  g.fillStyle='#e0bc8c';for(let x=0;x<W;x+=12)for(let y=8;y<84;y+=16)g.fillRect(x+1+((y/16|0)%2)*0,y,2,2);
+  // window
+  g.fillStyle='#8a5a30';g.fillRect(16,12,58,48);
+  g.fillStyle='#9fd8f0';g.fillRect(19,15,52,42);
+  g.fillStyle='#bfe6f5';g.fillRect(19,40,52,17);
+  g.drawImage(cloud,24,20);g.drawImage(cloud,50,30);
+  g.fillStyle='#8ac060';g.fillRect(19,50,52,7);
+  g.fillStyle='#8a5a30';g.fillRect(43,15,4,42);g.fillRect(19,34,52,3);
+  g.fillStyle='#a86a38';g.fillRect(12,58,66,4);g.fillStyle='#6a4022';g.fillRect(12,62,66,1);
+  // a picture of a hot dog, naturally
+  g.fillStyle='#b8862e';g.fillRect(170,14,44,32);
+  g.fillStyle='#fff4d8';g.fillRect(173,17,38,26);
+  ell(g,192,32,13,4,'#e8b060');ell(g,192,30,14,2,'#c0442a');
+  g.fillStyle='#ffd84d';for(let i=0;i<6;i++)g.fillRect(182+i*4,29+(i%2),3,1);
+  ell(g,192,34,12,2,'#d89848');
+  // skirting board and wooden floor
+  g.fillStyle='#fff4e0';g.fillRect(0,85,W,7);g.fillStyle='#d8c0a0';g.fillRect(0,85,W,1);g.fillRect(0,91,W,1);
+  g.fillStyle='#b8804a';g.fillRect(0,92,W,H-92);
+  g.fillStyle='#a06c3c';
+  for(let y=92,r=0;y<H;y+=9,r++){g.fillRect(0,y,W,1);for(let x=(r%2)*30;x<W;x+=60)g.fillRect(x,y,1,9)}
+  // plant
+  g.fillStyle='#3e7a2c';
+  ell(g,226,58,6,10,'#3e7a2c');ell(g,219,64,5,8,'#58a840');ell(g,233,64,5,8,'#58a840');ell(g,226,52,3,6,'#8ed160');
+  g.fillStyle='#7a3a20';g.fillRect(216,70,21,18);g.fillStyle='#c0603a';g.fillRect(217,71,19,16);g.fillStyle='#d8784a';g.fillRect(215,70,23,4);
+  // rug
+  ell(g,122,130,110,25,'#7a2a20');ell(g,122,130,108,24,'#c8483a');ell(g,122,130,98,20,'#f0c070');
+  ell(g,122,130,94,18,'#d8763c');ell(g,122,130,70,12,'#f0c070');ell(g,122,130,66,11,'#c8483a');
+  g.fillStyle='#f0c070';
+  for(let a=0;a<Math.PI*2;a+=Math.PI/14){const x=122+Math.cos(a)*82,y=130+Math.sin(a)*15;g.fillRect(Math.round(x)-1,Math.round(y),3,1);g.fillRect(Math.round(x),Math.round(y)-1,1,3)}
+}
+
+// Sound: soft sine/triangle notes with gentle fades, unlocked on the first tap/key
+let ac,muted=false;
+try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+function unlockAudio(){
+  try{
+    ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+    if(ac.state!=='running'){
+      ac.resume();
+      const b=ac.createBufferSource();b.buffer=ac.createBuffer(1,1,22050);b.connect(ac.destination);b.start(0);
+    }
+  }catch(e){}
+}
+for(const ev of ['touchend','click','keydown'])addEventListener(ev,unlockAudio,{capture:true});
+const ok=()=>!muted&&ac&&ac.state==='running';
+function tone(f1,f2,dur,type='sine',vol=.06,delay=0){
+  if(!ok())return;
+  try{
+    const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+delay;
+    o.type=type;o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(f2,t+dur);
+    g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol,t+.025);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    o.connect(g).connect(ac.destination);o.start(t);o.stop(t+dur+.03);
+  }catch(e){}
+}
+const lastSnd={};
+function once(name,ms,fn){const n=performance.now();if(n-(lastSnd[name]||0)<ms)return;lastSnd[name]=n;fn()}
+const SND={
+  yip:()=>once('yip',250,()=>{tone(700,1150,.12,'triangle',.06);tone(900,1300,.1,'triangle',.045,.13)}),
+  boop:()=>once('boop',200,()=>tone(520,640,.12,'sine',.06)),
+  mm:()=>once('mm',320,()=>tone(330,392,.25,'sine',.05)),
+  giggle:()=>once('giggle',380,()=>[880,1046,988].forEach((f,i)=>tone(f,f*1.06,.07,'triangle',.04,i*.07))),
+  whoosh:()=>tone(260,620,.22,'sine',.05),
+  yawn:()=>tone(620,250,.75,'triangle',.045),
+  snore:()=>tone(110,85,.6,'sine',.03),
+  party:()=>[523,659,784,1047,784,1047].forEach((f,i)=>tone(f,f,.14,'triangle',.05,i*.11)),
+};
+
+// Korv's mood
+let pose='lie',roll=null,sleeping=false,wakeT=0,idle=0,earT=0,happyT=0,wagE=0,wagPh=0,kickT=0,bellyIdle=0;
+let happy=0,partyT=0,drain=false,strokeAcc=0,zTimer=0,snoreT=0,t=0;
+let hearts=[],confetti=[],zs=[];
+
+function heartAt(x,y){if(hearts.length<30)hearts.push({x:x-3,y:y-3,t:0,vx:rnd(-.25,.25)})}
+function addHappy(n){
+  if(partyT>0||drain)return;
+  happy=Math.min(100,happy+n);
+  if(happy>=100){
+    partyT=220;wagE=5;happyT=220;SND.party();
+    for(let i=0;i<90;i++)confetti.push({x:rnd(0,W),y:rnd(-60,-2),vx:rnd(-.4,.4),vy:rnd(.2,.8),c:['#ff4d7a','#ffd84d','#4cc9f0','#7dff6a','#b388ff','#ffffff'][i%6]});
+    for(let i=0;i<8;i++)heartAt(rnd(70,200),rnd(80,110));
+  }
+}
+function wake(){sleeping=false;wakeT=80;zs=[];SND.yawn()}
+function startRoll(to){if(roll||pose===to)return;roll={from:pose,to,t:0};SND.whoosh();if(to==='belly'){bellyIdle=0;happyT=60;addHappy(6)}}
+
+function pat(){earT=50;happyT=90;wagE=Math.min(5,wagE+1.5);SND.yip();for(let i=0;i<3;i++)heartAt(rnd(170,200),rnd(78,90));addHappy(8)}
+function backPat(x,y){wagE=Math.min(5,wagE+1.5);happyT=Math.max(happyT,40);heartAt(x,y-6);SND.boop();addHappy(5)}
+function rub(x,y){bellyIdle=0;kickT=26;happyT=Math.max(happyT,60);heartAt(x,y-6);SND.giggle();addHappy(4)}
+
+// What's under the finger, in canvas pixels
+function region(x,y){
+  const inE=(cx,cy,rx,ry)=>((x-cx)/rx)**2+((y-cy)/ry)**2<=1;
+  if(pose==='lie'){
+    if(inE(186,96,25,17))return 'head';
+    if(x>=40&&x<70&&y>=80&&y<116)return 'tail';
+    if(inE(120,110,58,18))return y<108?'back':'belly';
+    if(x>=146&&x<202&&y>=114&&y<132)return 'belly';
+  }else{
+    if(inE(186,102,23,17))return 'head';
+    if(inE(120,104,60,28))return 'body';
+    if(x>=40&&x<70&&y>=100&&y<126)return 'tail';
+  }
+  return null;
+}
+
+function tapAt(x,y){
+  idle=0;
+  if(sleeping){wake();return}
+  if(roll)return;
+  const r=region(x,y);
+  if(pose==='lie'){
+    if(r==='head')pat();
+    else if(r==='back')backPat(x,y);
+    else if(r==='belly')startRoll('belly');
+    else if(r==='tail'){wagE=Math.min(5,wagE+2);heartAt(x,y);SND.boop();addHappy(3)}
+    else wagE=Math.min(5,wagE+.8);
+  }else{
+    if(r==='head')pat();
+    else if(r==='body')rub(x,y);
+    else if(r==='tail'){wagE=Math.min(5,wagE+2);heartAt(x,y);SND.boop()}
+  }
+}
+function strokeAt(x,y,d){
+  idle=0;
+  if(sleeping){wake();return}
+  if(roll)return;
+  const r=region(x,y);
+  if(!r)return;
+  strokeAcc+=d;
+  if(pose==='lie'){
+    if(r==='head')earT=Math.max(earT,20);
+    wagE=Math.min(5,wagE+d*.03);
+    if(strokeAcc>16){strokeAcc=0;heartAt(x,y-6);happyT=Math.max(happyT,40);SND.mm();addHappy(3)}
+  }else if(r==='body'||r==='tail'){
+    bellyIdle=0;
+    if(strokeAcc>14){strokeAcc=0;rub(x,y)}
+  }else if(strokeAcc>16){strokeAcc=0;heartAt(x,y-6);SND.mm();addHappy(3)}
+}
+
+function update(k){
+  t+=k;idle+=k;
+  earT=Math.max(0,earT-k);happyT=Math.max(0,happyT-k);kickT=Math.max(0,kickT-k);wakeT=Math.max(0,wakeT-k);
+  wagE*=Math.pow(.99,k);
+  if(!sleeping)wagPh+=k*(.1+wagE*.16);
+  if(roll){roll.t+=k;if(roll.t>=16){pose=roll.to;roll=null}}
+  if(pose==='belly'&&!roll){bellyIdle+=k;if(bellyIdle>300)startRoll('lie')}
+  if(!sleeping&&pose==='lie'&&!roll&&idle>900&&partyT<=0&&wakeT<=0){sleeping=true;zTimer=40;snoreT=60}
+  if(sleeping){
+    zTimer+=k;if(zTimer>70){zTimer=0;zs.push({x:196,y:72,t:0})}
+    snoreT+=k;if(snoreT>180){snoreT=0;SND.snore()}
+  }
+  if(partyT>0){partyT-=k;if(partyT<=0)drain=true}
+  if(drain){happy=Math.max(0,happy-1.2*k);if(!happy)drain=false}
+  for(const h of hearts){h.t+=k;h.y-=.45*k;h.x+=h.vx*k}
+  hearts=hearts.filter(h=>h.t<60);
+  for(const c of confetti){c.x+=(c.vx+Math.sin((t+c.y)*.05)*.2)*k;c.y+=c.vy*k}
+  confetti=confetti.filter(c=>c.y<H);
+  for(const z of zs){z.t+=k;z.y-=.25*k;z.x+=.2*k}
+  zs=zs.filter(z=>z.t<110);
+}
+
+function tail(bx,by,a){
+  const len=19,pts=[];
+  for(let i=0;i<=len;i++)pts.push([bx+Math.cos(a)*i,by-Math.sin(a)*i,i<11?3:2]);
+  ctx.fillStyle=K;for(const [x,y,s] of pts)ctx.fillRect(Math.round(x)-1,Math.round(y)-1,s+2,s+2);
+  ctx.fillStyle=L;for(const [x,y,s] of pts)ctx.fillRect(Math.round(x),Math.round(y),s,s);
+}
+function eyes(x,y,mode){
+  if(mode==='open'){px(x-1,y-1,K,3,3);px(x-1,y-1,'#fff')}
+  else if(mode==='happy'){px(x-2,y+1,K);px(x-1,y,K);px(x,y-1,K);px(x+1,y,K);px(x+2,y+1,K)}
+  else if(mode==='u'){px(x-3,y-1,K);px(x-2,y,K);px(x-1,y+1,K,3,1);px(x+2,y,K);px(x+3,y-1,K)}
+  else px(x-2,y,K,5,1);
+}
+
+function drawLie(){
+  const breath=sleeping&&Math.sin(t*.035)>0?1:0;
+  const yawn=wakeT>25,stretch=yawn?Math.round(Math.min(1,(80-wakeT)/12)*5):0;
+  const amp=sleeping?0:.22+Math.min(.45,wagE*.12);
+  tail(68,106,sleeping?Math.PI-.15:Math.PI-.6+Math.sin(wagPh)*amp);
+  // body
+  oell(120,110-breath,54+(yawn?2:0),14+breath,L);
+  ell(ctx,120,116,46,6,B);
+  ell(ctx,116,103-breath,36,3,HI);
+  // back leg folded along the floor
+  oell(82,114,12,8,L);ell(ctx,80,111,7,3,HI);
+  orect(84,121,14,4,B);oell(99,122,3,2,PAW);
+  // front legs reach forward (further when stretching)
+  orect(150,119,32+stretch,5,B);oell(183+stretch,121,3,2,PAW);
+  orect(156,121,34+stretch,5,L);oell(191+stretch,123,3,2,PAW);
+  // collar
+  orect(161,99,4,16,COLLAR);ell(ctx,163,117,2,2,K);ell(ctx,163,117,1,1,TAG);
+  // head: outlines of head and snout first so they merge into one shape
+  const hy=sleeping?2:0;
+  ell(ctx,178,94+hy,16,13,K);ell(ctx,194,101+hy,12,7,K);
+  ell(ctx,178,94+hy,15,12,L);ell(ctx,194,101+hy,11,6,L);
+  ell(ctx,175,88+hy,8,4,HI);
+  ell(ctx,205,98+hy,3,2,NOSE);px(204,97+hy,'#5a4a4a');
+  if(yawn){oell(197,105+hy,6,4,'#5a1a1a');ell(ctx,198,107+hy,3,1,TONGUE)}
+  else{
+    px(190,104+hy,K,10,1);
+    if(happyT>0)orect(195,105+hy,4,4,TONGUE);
+  }
+  const blink=(t%260)<6;
+  eyes(184,90+hy,sleeping||yawn?'shut':happyT>0?'happy':blink?'shut':'open');
+  // ear: flops down, or flaps up when you pat his head
+  if(earT>0&&Math.floor(earT/6)%2)oell(167,83+hy,5,9,D);
+  else if(earT>0)oell(168,89+hy,6,10,D);
+  else oell(170,100+hy,6,11,D);
+}
+
+function drawBelly(){
+  const amp=.2+Math.min(.4,wagE*.1);
+  tail(68,116,Math.PI-.1+Math.sin(wagPh)*amp);
+  const kick=kickT>0?Math.round(Math.sin(kickT*.9)*6):0;
+  // legs in the air (drawn first so the body covers where they join)
+  const leg=(x,top,col)=>{orect(x,top,6,106-top,col);oell(x+3,top-1,4,3,PAW);px(x+2,top-2,'#ff9ab0',3,2)};
+  leg(78,86,B);leg(92,84+kick,L);leg(146,88,B);leg(158,85,L);
+  oell(120,114,54,13,L);
+  ell(ctx,120,109,42,6,BELLY);
+  ell(ctx,104,108,1,1,'#f0a0a0');ell(ctx,124,108,1,1,'#f0a0a0');ell(ctx,144,108,1,1,'#f0a0a0');
+  orect(164,101,4,18,COLLAR);
+  // head lying back, nose to the sky, ears flopped on the rug
+  oell(166,121,9,4,D);
+  ell(ctx,180,108,16,13,K);ell(ctx,194,97,11,7,K);
+  ell(ctx,180,108,15,12,L);ell(ctx,194,97,10,6,L);
+  ell(ctx,174,101,6,2,HI);
+  ell(ctx,203,93,3,2,NOSE);px(202,92,'#5a4a4a');
+  px(189,102,K,7,1);
+  orect(196,103,4,6+(happyT>0?2:0),TONGUE);
+  eyes(183,106,'u');
+}
+
+function draw(){
+  ctx.drawImage(bg,0,0);
+  // whole-dog hop: when rolling over and when celebrating
+  let dy=0,p=null;
+  if(roll){p=roll.t/16;dy=-Math.round(Math.sin(p*Math.PI)*8)}
+  else if(partyT>0&&pose==='lie')dy=-Math.round(Math.abs(Math.sin(t*.18))*4);
+  const which=roll?(p<.5?roll.from:roll.to):pose;
+  // soft shadow on the rug
+  ell(ctx,124,126,58+(dy?-4:0),3,'rgba(80,20,10,.25)');
+  ctx.save();ctx.translate(0,dy);
+  which==='lie'?drawLie():drawBelly();
+  ctx.restore();
+  for(const z of zs)ctx.drawImage(z.t<40?zSmall:zBig,Math.round(z.x),Math.round(z.y));
+  for(const h of hearts)if(h.t<45||Math.floor(h.t/4)%2)ctx.drawImage(heart,Math.round(h.x),Math.round(h.y));
+  for(const c of confetti){ctx.fillStyle=c.c;ctx.fillRect(Math.round(c.x),Math.round(c.y),2,Math.floor((t+c.x)/8)%2?2:1)}
+  // happiness meter: five hearts that fill up, then a party
+  const full=Math.floor(happy/20+1e-6);
+  for(let i=0;i<5;i++){
+    const img=i<full?heart:heartEmpty,big=partyT>0&&Math.floor(t/8+i)%2;
+    ctx.drawImage(img,W/2-23+i*10,big?3:5);
+  }
+  // a hand shows where to pat if nobody has touched him for a while
+  if(!sleeping&&!roll&&idle>240&&idle<900){
+    const onBelly=pose==='belly'||Math.floor(idle/240)%2===0;
+    const [hx,hy]=pose==='belly'?[118,96]:onBelly?[132,112]:[172,74];
+    ctx.drawImage(hand,hx,hy+(Math.floor(t/15)%2)*3);
+  }
+}
+
+let last=performance.now();
+function loop(now){
+  const k=Math.max(0,Math.min(3,(now-last)/16.667));last=now;
+  update(k);draw();requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+// Pointer: a short press is a pat, a drag is a stroke
+let down=null;
+function toCanvas(e){const r=cv.getBoundingClientRect();return [(e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*H]}
+screenEl.addEventListener('pointerdown',e=>{
+  if(e.target.closest('#mute'))return;
+  e.preventDefault();
+  try{screenEl.setPointerCapture(e.pointerId)}catch(_){}
+  const [x,y]=toCanvas(e);down={id:e.pointerId,x,y,lx:x,ly:y,moved:0};strokeAcc=0;
+});
+screenEl.addEventListener('pointermove',e=>{
+  if(!down||e.pointerId!==down.id)return;
+  const [x,y]=toCanvas(e),d=Math.hypot(x-down.lx,y-down.ly);
+  down.lx=x;down.ly=y;down.moved+=d;
+  if(down.moved>4)strokeAt(x,y,d);
+});
+function up(e){
+  if(!down||e.pointerId!==down.id)return;
+  if(down.moved<=4)tapAt(down.x,down.y);
+  down=null;
+}
+screenEl.addEventListener('pointerup',up);
+screenEl.addEventListener('pointercancel',()=>{down=null});
+
+addEventListener('keydown',e=>{
+  if(e.code==='KeyM'){toggleMute();return}
+  if(e.target.closest&&e.target.closest('button,a'))return;
+  if(e.repeat)return;
+  if(e.code==='Space'||e.code==='Enter'){e.preventDefault();tapAt(186,92)}
+  else if(e.code==='ArrowDown'||e.code==='KeyS'){e.preventDefault();pose==='lie'&&!sleeping?tapAt(130,116):tapAt(120,106)}
+  else if(e.code==='ArrowUp'||e.code==='KeyW'){e.preventDefault();idle=0;if(sleeping)wake();else startRoll('lie')}
+  else if(e.code==='ArrowRight'||e.code==='KeyD'||e.code==='ArrowLeft'||e.code==='KeyA'){
+    e.preventDefault();
+    if(sleeping){idle=0;wake();return}
+    for(let i=0;i<5;i++)strokeAt(90+i*12,pose==='lie'?100:106,6);
+  }
+});
+function toggleMute(){muted=!muted;muteBtn.textContent=Lang.t(muted?'soundOff':'soundOn')}
+muteBtn.addEventListener('click',toggleMute);
+muteBtn.textContent=Lang.t('soundOn');
+Lang.onChange(()=>{muteBtn.textContent=Lang.t(muted?'soundOff':'soundOn')});
+}
+</script>
+</body>
+</html>
