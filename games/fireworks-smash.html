@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Keyboard Fireworks</title>
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful, celebratory, night-sky toy
+   IDEA: a midnight fireworks show you conduct with the keyboard
+   PICTURE: full-bleed twinkling starfield, bursts and emojis filling it
+   COLOUR and TYPE: deep indigo night, warm firework hues; Fredoka
+   LAYOUT: canvas fills screen, small hint card centred until first key */
+:root{color-scheme:dark;--bg:#070a1f;--ink:#eef0ff}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hidden;font:16px/1.5 Fredoka,system-ui,sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#hint{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;transition:opacity .6s}
+#hint.gone{opacity:0}
+.card{pointer-events:auto;text-align:center;padding:28px 32px;max-width:min(440px,90vw);background:rgba(10,14,40,.55);border:1px solid rgba(255,255,255,.12);border-radius:20px;backdrop-filter:blur(6px)}
+h1{margin:0 0 8px;font-size:clamp(32px,6vw,48px);line-height:1.05;font-weight:700;text-wrap:balance}
+p{margin:0 0 18px;color:#b9bfe8}
+kbd{font:inherit;padding:1px 8px;border-radius:6px;background:rgba(255,255,255,.12)}
+button{font:inherit;font-size:16px;min-height:44px;padding:0 22px;border:0;border-radius:999px;background:#ffb627;color:#1a1300;font-weight:700;cursor:pointer}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#fsBtn{position:fixed;right:16px;bottom:16px;background:rgba(255,255,255,.12);color:var(--ink);font-weight:500;transition:opacity .3s}
+:fullscreen #fsBtn{opacity:0;pointer-events:none}
+#home{position:fixed;left:16px;top:16px;z-index:10;padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.12);color:var(--ink);text-decoration:none;font-weight:500}
+#home:hover,#home:focus-visible{background:rgba(255,255,255,.25)}
+#count{position:fixed;left:16px;bottom:16px;color:#8f96c8;font-size:14px}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hint"><div class="card">
+  <h1>Press any key</h1>
+  <p>Every keystroke launches a firework and showers emojis across the night sky. Press <kbd>Esc</kbd> to leave full screen.</p>
+  <button id="startBtn">Start the show</button>
+</div></div>
+<a id="home" href="../index.html">← Arcade</a>
+<button id="fsBtn">Full screen</button>
+<div id="count"></div>
+<script>
+{
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+const hint=document.getElementById('hint'),countEl=document.getElementById('count');
+const EMOJI=['🎆','🎇','✨','🎉','🥳','🌟','💥','🎊','⭐','🚀','💫','🌈','🦄','🍾','❤️','🔥','🎈','😄','🤩','🪅'];
+const HUES=[0,30,48,120,190,220,280,320];
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const rnd=(a,b)=>a+Math.random()*(b-a);
+let W,H,dpr,stars=[],rockets=[],sparks=[],emojis=[],shots=0;
+// Caps keep frame cost bounded however fast keys are mashed
+const MAX_SPARKS=3000,MAX_EMOJIS=50,MAX_ROCKETS=20;
+const skyCv=document.createElement('canvas'),sky=skyCv.getContext('2d');
+const EMOJI_PX=72,emojiImg={};
+function emojiSprite(ch){ // draw each emoji once, then blit it: text rendering per frame is the slow part
+  if(emojiImg[ch])return emojiImg[ch];
+  const c=document.createElement('canvas'),s=EMOJI_PX*dpr;c.width=c.height=s*1.25;
+  const x=c.getContext('2d');x.textAlign='center';x.textBaseline='middle';
+  x.font=`${s}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
+  x.fillText(ch,c.width/2,c.height/2);return emojiImg[ch]=c;
+}
+
+function resize(){
+  dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;
+  cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
+  for(const k in emojiImg)delete emojiImg[k];
+  // static stars pre-drawn once; only a few twinkle each frame
+  skyCv.width=W*dpr;skyCv.height=H*dpr;sky.setTransform(dpr,0,0,dpr,0,0);
+  sky.fillStyle='#070a1f';sky.fillRect(0,0,W,H);
+  for(let i=0,n=Math.round(W*H/2500);i<n;i++){
+    sky.fillStyle=`rgba(230,235,255,${rnd(.25,.8)})`;
+    sky.beginPath();sky.arc(Math.random()*W,Math.random()*H,Math.random()*1.3+.2,0,6.28);sky.fill();
+  }
+  stars=Array.from({length:80},()=>({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.2+.6,p:Math.random()*6.28,s:Math.random()*.04+.01}));
+}
+addEventListener('resize',resize);resize();
+
+// Physical key position (e.code, so it works on any layout) -> 0..1 across the keyboard
+const ROWS=[
+  ['Backquote','Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7','Digit8','Digit9','Digit0','Minus','Equal','Backspace'],
+  ['Tab','KeyQ','KeyW','KeyE','KeyR','KeyT','KeyY','KeyU','KeyI','KeyO','KeyP','BracketLeft','BracketRight','Backslash'],
+  ['CapsLock','KeyA','KeyS','KeyD','KeyF','KeyG','KeyH','KeyJ','KeyK','KeyL','Semicolon','Quote','Enter'],
+  ['ShiftLeft','IntlBackslash','KeyZ','KeyX','KeyC','KeyV','KeyB','KeyN','KeyM','Comma','Period','Slash','ShiftRight'],
+];
+const KEYPOS={Space:.5,ControlLeft:0,AltLeft:.12,AltRight:.75,ControlRight:.85,ArrowLeft:.82,ArrowDown:.88,ArrowUp:.88,ArrowRight:.94};
+ROWS.forEach((row,r)=>row.forEach((code,i)=>KEYPOS[code]=(i+r*.35)/14.2));
+const G=.12; // gravity for rockets
+
+function launch(pos){
+  const k=pos??Math.random();
+  const x=W*(.06+.88*k)+rnd(-15,15);
+  const ty=rnd(H*.06,H*.7),hue=HUES[Math.floor(Math.random()*HUES.length)];
+  // aim so the rocket's apex is at ty, with a little sideways drift so bursts don't sit in a column
+  const vy=-Math.sqrt(2*G*(H+10-ty)),frames=-vy/G,vx=rnd(-.12,.12)*W/frames;
+  if(reduce){burst(x+vx*frames,ty,hue);return}
+  if(rockets.length>=MAX_ROCKETS)return;
+  rockets.push({x,y:H+10,vx,vy,hue});
+}
+function burst(x,y,hue){
+  // fewer sparks per burst when the sky is already full
+  const room=1-sparks.length/MAX_SPARKS;if(room<=0)return;
+  const n=Math.floor(rnd(70,130)*Math.max(.3,room)),kind=Math.random();
+  for(let i=0;i<n;i++){
+    const a=Math.PI*2*i/n+rnd(-.05,.05),sp=kind<.3?rnd(4,5):rnd(1,6);
+    sparks.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:1,decay:rnd(.008,.018),
+      hue:kind>.8?HUES[Math.floor(Math.random()*HUES.length)]:hue+rnd(-15,15),size:rnd(1.4,2.6)});
+  }
+  for(let i=0,m=Math.floor(rnd(3,7));i<m;i++)spawnEmoji(x,y);
+}
+function spawnEmoji(x,y){
+  if(emojis.length>=MAX_EMOJIS)return;
+  emojis.push({ch:EMOJI[Math.floor(Math.random()*EMOJI.length)],
+    x:x??rnd(0,W),y:y??rnd(0,H),vx:rnd(-3,3),vy:rnd(-4,1),rot:rnd(-.5,.5),vr:rnd(-.05,.05),
+    size:rnd(28,64),life:1,decay:rnd(.006,.012),scale:0});
+}
+
+// swap-remove: O(1) instead of splice shifting thousands of items
+const drop=(arr,i)=>{arr[i]=arr[arr.length-1];arr.pop()};
+function frame(){
+  // fade toward the pre-drawn starfield, which leaves soft trails
+  ctx.globalCompositeOperation='source-over';
+  ctx.globalAlpha=.28;ctx.drawImage(skyCv,0,0,W,H);ctx.globalAlpha=1;
+  ctx.fillStyle='#e6ebff';
+  for(const s of stars){
+    s.p+=s.s;ctx.globalAlpha=Math.abs(Math.sin(s.p));ctx.fillRect(s.x,s.y,s.r,s.r);
+  }
+  ctx.globalCompositeOperation='lighter';
+  for(let i=rockets.length-1;i>=0;i--){
+    const r=rockets[i];r.x+=r.vx;r.y+=r.vy;r.vy+=G;
+    ctx.globalAlpha=1;ctx.fillStyle=`hsl(${r.hue},100%,75%)`;ctx.fillRect(r.x-2,r.y-2,4,4);
+    if(sparks.length<MAX_SPARKS)sparks.push({x:r.x+rnd(-1,1),y:r.y+4,vx:rnd(-.4,.4),vy:rnd(.5,1.5),life:.7,decay:.04,hue:40,size:1.2});
+    if(r.vy>=0){burst(r.x,r.y,r.hue);drop(rockets,i)}
+  }
+  for(let i=sparks.length-1;i>=0;i--){
+    const p=sparks[i];p.vx*=.98;p.vy=p.vy*.98+.05;p.x+=p.vx;p.y+=p.vy;p.life-=p.decay;
+    if(p.life<=0){drop(sparks,i);continue}
+    ctx.globalAlpha=p.life;ctx.fillStyle=`hsl(${p.hue|0},100%,${(55+p.life*20)|0}%)`;
+    const z=p.size*(1+p.life);ctx.fillRect(p.x-z/2,p.y-z/2,z,z);
+  }
+  ctx.globalCompositeOperation='source-over';
+  for(let i=emojis.length-1;i>=0;i--){
+    const e=emojis[i];e.vy+=.06;e.x+=e.vx;e.y+=e.vy;e.rot+=e.vr;e.life-=e.decay;e.scale=Math.min(1,e.scale+.12);
+    if(e.life<=0||e.y>H+80){drop(emojis,i);continue}
+    const img=emojiSprite(e.ch),z=e.size*e.scale*1.25;
+    ctx.globalAlpha=Math.min(1,e.life*1.5);
+    ctx.setTransform(dpr,0,0,dpr,0,0);ctx.translate(e.x,e.y);ctx.rotate(e.rot);
+    ctx.drawImage(img,-z/2,-z/2,z,z);
+  }
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.globalAlpha=1;
+  requestAnimationFrame(frame);
+}
+ctx.fillStyle='#070a1f';ctx.fillRect(0,0,W,H);
+requestAnimationFrame(frame);
+
+function goFull(){
+  const el=document.documentElement;
+  if(!document.fullscreenElement&&el.requestFullscreen)el.requestFullscreen().catch(()=>{});
+}
+function fire(pos){
+  hint.classList.add('gone');shots++;
+  countEl.textContent=`${shots} firework${shots===1?'':'s'} launched`;
+  const n=Math.random()<.25?3:1;
+  for(let i=0;i<n;i++)setTimeout(()=>launch(pos),i*120);
+}
+
+addEventListener('keydown',e=>{
+  if(e.key==='Escape'){if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});return}
+  if(e.metaKey||e.ctrlKey)return;
+  e.preventDefault();goFull();fire(KEYPOS[e.code]);
+});
+document.getElementById('startBtn').addEventListener('click',()=>{goFull();fire()});
+document.getElementById('fsBtn').addEventListener('click',goFull);
+cv.addEventListener('pointerdown',e=>fire((e.clientX/W-.06)/.88));
+}
+</script>
+</body>
+</html>

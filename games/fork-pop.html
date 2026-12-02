@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Fork Pop</title>
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#3b2a4a;--pink:#ff5d8f}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;font-family:Fredoka,system-ui,sans-serif;color:var(--ink);background:linear-gradient(#bfe9ff,#ffe3f1);-webkit-user-select:none;user-select:none;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#home{position:fixed;left:16px;top:16px;z-index:10;padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.75);color:var(--ink);text-decoration:none;font-weight:500;cursor:pointer}
+#home:hover,#home:focus-visible{background:#fff}
+#bar{position:fixed;left:0;top:0;height:6px;width:100%;background:var(--pink);transform-origin:left;pointer-events:none}
+#hud{position:fixed;top:16px;right:20px;display:flex;gap:24px;font-weight:700;font-size:clamp(18px,3vw,28px);pointer-events:none;text-shadow:0 2px 0 #fff}
+.overlay{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none}
+.card{pointer-events:auto;cursor:auto;background:rgba(255,255,255,.9);padding:32px 40px;border-radius:24px;text-align:center;box-shadow:0 10px 40px rgba(80,40,120,.2);max-width:90vw}
+.card h1{font-size:clamp(40px,8vw,64px);color:var(--pink);line-height:1}
+.card p{margin:14px 0 22px;font-size:18px;line-height:1.5}
+.big{font-size:72px;font-weight:700;color:var(--pink);line-height:1.1}
+.newbest{color:#e0a000;font-weight:700}
+button.go{font:inherit;font-weight:700;font-size:20px;padding:12px 28px;border:0;border-radius:999px;background:var(--pink);color:#fff;cursor:pointer;box-shadow:0 4px 0 #c23a66}
+button.go:active{transform:translateY(3px);box-shadow:0 1px 0 #c23a66}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="bar" hidden></div>
+<div id="hud" hidden><span>🎈 <span id="score">0</span></span><span>⏱ <span id="time">60</span></span></div>
+<a id="home" href="../index.html">← Arcade</a>
+
+<div class="overlay" id="menu"><div class="card">
+  <h1>Fork Pop</h1>
+  <p>Your cursor is a fork. Balloons are rising.<br>Pop as many as you can in <b>60 seconds</b>!<br>Golden balloons are worth <b>5</b>.</p>
+  <button class="go" id="startBtn">Grab the fork</button>
+</div></div>
+
+<div class="overlay" id="over" hidden><div class="card">
+  <p style="margin:0">You popped</p>
+  <div class="big" id="final">0</div>
+  <p><span id="bestLine"></span></p>
+  <button class="go" id="againBtn">Again!</button>
+</div></div>
+
+<script>
+const ROUND = 60;
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const $ = id => document.getElementById(id);
+let W, H, S;
+function resize() {
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+  W = innerWidth; H = innerHeight;
+  cv.width = W * dpr; cv.height = H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  S = Math.max(.7, Math.min(1.3, Math.min(W, H) / 750));
+}
+addEventListener('resize', resize); resize();
+
+// The fork cursor. Hotspot (14, 8) is the tip of the tines.
+const forkSVG = `<svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" viewBox="0 0 56 56"><defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#c9ced8"/><stop offset="1" stop-color="#8e95a3"/></linearGradient></defs><g transform="translate(14 8) rotate(-35)" fill="url(#g)" stroke="#3d4350" stroke-width="1.3" stroke-linejoin="round"><rect x="-7.2" y="0" width="2.4" height="17" rx="1.2"/><rect x="-3.2" y="0" width="2.4" height="17" rx="1.2"/><rect x=".8" y="0" width="2.4" height="17" rx="1.2"/><rect x="4.8" y="0" width="2.4" height="17" rx="1.2"/><path d="M-1.8 26L-3.5 49Q0 54 3.5 49L1.8 26Z"/><path d="M-8 14H8V18Q8 26 2 28H-2Q-8 26-8 18Z"/></g></svg>`;
+cv.style.cursor = `url("data:image/svg+xml,${encodeURIComponent(forkSVG)}") 14 8, crosshair`;
+
+const COLORS = ['#ff5d8f', '#ffb020', '#4cc9f0', '#7b6cff', '#3ddc97', '#ff7a45', '#f15bb5'];
+let balloons = [], bits = [], floats = [];
+let state = 'menu', tLeft = ROUND, score = 0, time = 0, spawnT = 0;
+let best = +localStorage.getItem('forkpop-best') || 0;
+
+function progress() { return state === 'play' ? 1 - tLeft / ROUND : 0; }
+
+function spawn(gold) {
+  const r = (gold ? 26 : 30 + Math.random() * 16) * S;
+  const speed = (80 + Math.random() * 60) * S * (state === 'play' ? 1 + progress() * 1.3 : .6);
+  balloons.push({
+    x: r + Math.random() * (W - 2 * r), y: H + r * 1.2, r, gold,
+    c: gold ? '#ffcf33' : COLORS[Math.random() * COLORS.length | 0],
+    vy: speed * (gold ? 1.6 : 1), ph: Math.random() * 6.28, sw: 10 + Math.random() * 20, cx: 0
+  });
+}
+
+// --- sound ---
+let ac;
+function audio() { return ac || (ac = new (window.AudioContext || window.webkitAudioContext)()); }
+function popSound(gold) {
+  try {
+    const a = audio(), n = a.sampleRate * .12 | 0, buf = a.createBuffer(1, n, a.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 4);
+    const s = a.createBufferSource(); s.buffer = buf;
+    const f = a.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 900 + Math.random() * 1600; f.Q.value = .7;
+    s.connect(f).connect(a.destination); s.start();
+    if (gold) {
+      const o = a.createOscillator(), g = a.createGain();
+      o.type = 'triangle'; o.frequency.setValueAtTime(880, a.currentTime); o.frequency.setValueAtTime(1320, a.currentTime + .08);
+      g.gain.setValueAtTime(.2, a.currentTime); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + .3);
+      o.connect(g).connect(a.destination); o.start(); o.stop(a.currentTime + .3);
+    }
+  } catch (e) {}
+}
+
+function pop(i) {
+  const b = balloons[i];
+  balloons.splice(i, 1);
+  popSound(b.gold);
+  for (let k = 0; k < 16; k++) {
+    const a = Math.random() * Math.PI * 2, v = (120 + Math.random() * 260) * S;
+    bits.push({ x: b.cx, y: b.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, c: b.c, rot: Math.random() * 6, vr: (Math.random() - .5) * 20, life: .7 + Math.random() * .4, w: (4 + Math.random() * 6) * S });
+  }
+  if (state === 'play') {
+    const pts = b.gold ? 5 : 1;
+    score += pts; $('score').textContent = score;
+    floats.push({ x: b.cx, y: b.y, txt: '+' + pts, life: .8, gold: b.gold });
+  }
+}
+
+cv.addEventListener('pointerdown', e => {
+  const px = e.clientX, py = e.clientY;
+  for (let i = balloons.length - 1; i >= 0; i--) {
+    const b = balloons[i], dx = (px - b.cx) / (b.r * .9), dy = (py - b.y) / (b.r * 1.05);
+    if (dx * dx + dy * dy <= 1) { pop(i); return; }
+  }
+});
+
+function start() {
+  audio();
+  balloons = []; floats = [];
+  score = 0; tLeft = ROUND; spawnT = 0; state = 'play';
+  $('score').textContent = 0; $('time').textContent = ROUND;
+  $('menu').hidden = $('over').hidden = true;
+  $('hud').hidden = $('bar').hidden = false;
+}
+function end() {
+  state = 'over';
+  $('hud').hidden = $('bar').hidden = true;
+  $('final').textContent = score;
+  if (score > best) {
+    best = score; localStorage.setItem('forkpop-best', best);
+    $('bestLine').innerHTML = '<span class="newbest">★ New best! ★</span>';
+  } else {
+    $('bestLine').textContent = 'Best: ' + best;
+  }
+  $('over').hidden = false;
+}
+$('startBtn').onclick = start;
+$('againBtn').onclick = start;
+addEventListener('keydown', e => {
+  if (state !== 'play' && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); start(); }
+});
+
+function drawBalloon(b) {
+  const x = b.cx, y = b.y, r = b.r;
+  const sway = Math.sin(time * 3 + b.ph) * 7 * S;
+  ctx.strokeStyle = 'rgba(60,40,80,.45)'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(x, y + r * 1.15);
+  ctx.bezierCurveTo(x + sway, y + r * 1.6, x - sway, y + r * 2.1, x + 3, y + r * 2.6); ctx.stroke();
+  ctx.fillStyle = b.c;
+  ctx.beginPath(); ctx.moveTo(x, y + r * .98); ctx.lineTo(x - r * .14, y + r * 1.17); ctx.lineTo(x + r * .14, y + r * 1.17); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(x, y, r * .86, r, 0, 0, Math.PI * 2); ctx.fill();
+  const g = ctx.createRadialGradient(x - r * .35, y - r * .4, r * .05, x, y, r * 1.05);
+  g.addColorStop(0, 'rgba(255,255,255,.85)'); g.addColorStop(.3, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(0,0,0,.22)');
+  ctx.fillStyle = g; ctx.fill();
+  if (b.gold) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(Math.sin(time * 4 + b.ph) * .3);
+    ctx.fillStyle = '#fff'; ctx.font = `700 ${r * .9}px Fredoka, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('★', 0, 0); ctx.restore();
+  }
+}
+
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now; time += dt;
+
+  if (state === 'play') {
+    tLeft -= dt;
+    $('time').textContent = Math.ceil(Math.max(0, tLeft));
+    $('bar').style.transform = `scaleX(${Math.max(0, tLeft) / ROUND})`;
+    if (tLeft <= 0) end();
+  }
+
+  spawnT -= dt;
+  if (spawnT <= 0) {
+    spawn(state === 'play' && Math.random() < .07);
+    const widthFactor = Math.max(.55, Math.min(1.4, 900 / W));
+    spawnT = (state === 'play' ? (.75 - .45 * progress()) * (.7 + Math.random() * .6) : 1.1) * widthFactor;
+  }
+
+  ctx.clearRect(0, 0, W, H);
+
+  for (let i = balloons.length - 1; i >= 0; i--) {
+    const b = balloons[i];
+    b.y -= b.vy * dt;
+    b.cx = b.x + Math.sin(time * 1.4 + b.ph) * b.sw * S;
+    if (b.y < -b.r * 3) balloons.splice(i, 1);
+  }
+  balloons.forEach(drawBalloon);
+
+  for (let i = bits.length - 1; i >= 0; i--) {
+    const p = bits[i];
+    p.life -= dt; if (p.life <= 0) { bits.splice(i, 1); continue; }
+    p.vy += 600 * S * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt;
+    ctx.save(); ctx.globalAlpha = Math.min(1, p.life * 2); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+    ctx.fillStyle = p.c; ctx.fillRect(-p.w / 2, -p.w / 4, p.w, p.w / 2); ctx.restore();
+  }
+
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (let i = floats.length - 1; i >= 0; i--) {
+    const f = floats[i];
+    f.life -= dt; if (f.life <= 0) { floats.splice(i, 1); continue; }
+    f.y -= 60 * dt;
+    ctx.globalAlpha = Math.min(1, f.life * 2);
+    ctx.font = `700 ${(f.gold ? 40 : 28) * S}px Fredoka, sans-serif`;
+    ctx.lineWidth = 4; ctx.strokeStyle = '#fff'; ctx.strokeText(f.txt, f.x, f.y);
+    ctx.fillStyle = f.gold ? '#e0a000' : '#3b2a4a'; ctx.fillText(f.txt, f.x, f.y);
+    ctx.globalAlpha = 1;
+  }
+
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

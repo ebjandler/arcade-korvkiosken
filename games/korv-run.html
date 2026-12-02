@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Korv Run</title>
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+/* VOICE: cheerful handheld-era game, chunky and charming
+   IDEA: a late-90s handheld cartridge: endless route, one brave sausage dog
+   PICTURE: the game screen itself, pixel scenery with trees, path and stones
+   COLOUR and TYPE: pale route greens, sandy path, brown dog; Press Start 2P
+   LAYOUT: title, game screen in a console shell, one help line */
+:root{color-scheme:dark;--bg:#1c2416;--ink:#e8f0c8;--dark:#202818}
+*{box-sizing:border-box;min-width:0}
+html{touch-action:manipulation}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font:14px/1.6 "Press Start 2P",ui-monospace,monospace;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+main{min-height:100dvh;display:grid;place-content:center;justify-items:center;gap:20px;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+h1{margin:0;font-size:clamp(20px,5vw,34px);line-height:1.05;font-weight:400;color:#f0c060;text-shadow:3px 3px 0 #6a3a14}
+.shell{width:min(960px,94vw,calc((100dvh - 180px)*2));background:#3a4430;padding:clamp(8px,2vw,18px);border-radius:10px 10px 34px 10px;box-shadow:0 0 0 3px #11160d,0 10px 0 #11160d}
+.screen{position:relative;container-type:inline-size;aspect-ratio:2/1;background:#e8f0d0;outline:3px solid #11160d;overflow:hidden;touch-action:none;cursor:pointer}
+canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.hud{position:absolute;top:3cqw;right:3cqw;display:flex;gap:2.5cqw;font-size:clamp(9px,2.6cqw,22px);color:var(--dark);pointer-events:none}
+.hud .hi{opacity:.55}
+.hud.blink{animation:bl .12s steps(1) 6}
+@keyframes bl{50%{visibility:hidden}}
+.home{color:#f0c060;text-decoration:none;font-size:11px;justify-self:start;padding:8px 0}
+.home:hover,.home:focus-visible{color:#fff;outline:none;text-decoration:underline}
+#mute{position:absolute;top:1.4cqw;left:1.4cqw;min-width:44px;min-height:44px;padding:0 1.6cqw;border:0;background:none;color:var(--dark);font:inherit;font-size:clamp(9px,2.2cqw,18px);cursor:pointer}
+#mute:focus-visible{outline:2px solid var(--dark)}
+.box{position:absolute;left:4cqw;right:4cqw;top:12cqw;padding:2.4cqw 3.4cqw;background:#f8f8f0;color:var(--dark);font-size:clamp(9px,2.6cqw,22px);line-height:1.9;border:.6cqw solid var(--dark);border-radius:1.4cqw;box-shadow:inset 0 0 0 .5cqw #f8f8f0,inset 0 0 0 1cqw #5878a8;pointer-events:none}
+.box[hidden],.over[hidden]{display:none}
+.screen.night .hud,.screen.night #mute{color:#e8ecff}
+.over{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:4cqw;padding-bottom:8cqw;pointer-events:none}
+.over h2{margin:0;font-weight:400;font-size:clamp(14px,4.6cqw,40px);letter-spacing:.3em;margin-right:-.3em;color:var(--dark)}
+.screen.night .over h2{color:#e8ecff}
+#restart{pointer-events:auto;width:max(44px,9cqw);height:max(44px,8cqw);display:grid;place-items:center;border:0;border-radius:1cqw;background:var(--dark);cursor:pointer}
+#restart svg{width:60%;height:auto;shape-rendering:crispEdges}
+#restart:focus-visible{outline:3px solid #f0c060;outline-offset:2px}
+.box p{margin:0}
+.arrow{display:inline-block;margin-left:1cqw;animation:bob .7s steps(2) infinite}
+@keyframes bob{50%{transform:translateY(.6cqw)}}
+.help{margin:0;max-width:60ch;text-align:center;font-size:10px;line-height:2.2;color:#a8b890}
+/* phone on its side: drop title and help, let the game fill the height */
+@media(orientation:landscape) and (max-height:520px){
+  h1,.help{display:none}
+  main{gap:0;padding-block:max(6px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-bottom))}
+  .shell{width:min(100vw - max(16px,env(safe-area-inset-left)) - max(16px,env(safe-area-inset-right)),200dvh - 40px);padding:6px;border-radius:8px;box-shadow:0 0 0 3px #11160d}
+}
+@media(prefers-reduced-motion:reduce){.arrow,.hud.blink{animation:none}}
+</style>
+</head>
+<body>
+<main>
+  <a class="home" href="../index.html">◀ ARCADE</a>
+  <h1>Korv Run</h1>
+  <div class="shell"><div class="screen" id="screen">
+    <canvas id="c" width="240" height="120"></canvas>
+    <button id="mute" aria-label="Toggle sound">♪ ON</button>
+    <div class="hud" id="hud"><span class="hi" id="hi">HI 00000</span><span id="sc">00000</span></div>
+    <div class="over" id="over" hidden>
+      <h2>GAME OVER</h2>
+      <button id="restart" aria-label="Restart"><svg id="restartIcon" aria-hidden="true"></svg></button>
+    </div>
+    <div class="box" id="box">
+      <p id="l1">A long stony path appeared! KORV wants to run!</p>
+      <p><span id="l2">Press SPACE or TAP to start</span><span class="arrow">▼</span></p>
+    </div>
+  </div></div>
+  <p class="help">Space, ↑ or tap to jump. Hold for a higher leap. M mutes.</p>
+</main>
+<script>
+{
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+const box=document.getElementById('box');
+const hud=document.getElementById('hud'),scEl=document.getElementById('sc'),hiEl=document.getElementById('hi');
+const muteBtn=document.getElementById('mute');
+const screenEl=document.getElementById('screen'),overEl=document.getElementById('over');
+// pixel restart arrow drawn as SVG squares
+{const R=['...KKKKK....','..KKKKKKK.K.','.KK.....KKK.','KK.....KKKK.','KK..........','KK..........','KK........KK','KK........KK','.KK......KK.','..KKKKKKKK..','...KKKKKK...'];
+ const svg=document.getElementById('restartIcon');svg.setAttribute('viewBox',`0 0 ${R[0].length} ${R.length}`);
+ svg.innerHTML=R.flatMap((r,y)=>[...r].map((c,x)=>c==='K'?`<rect x="${x}" y="${y}" width="1" height="1" fill="#e8f0d0"/>`:'')).join('');}
+const W=240,H=120,GY=102,DOGX=24,T=480;
+ctx.imageSmoothingEnabled=false;
+
+function sprite(rows,pal){
+  const c=document.createElement('canvas');c.width=rows[0].length;c.height=rows.length;
+  const x=c.getContext('2d');
+  rows.forEach((r,j)=>[...r].forEach((ch,i)=>{if(pal[ch]){x.fillStyle=pal[ch];x.fillRect(i,j,1,1)}}));
+  return c;
+}
+
+// Brown dachshund, 26x11, facing right
+const DOG=[
+'..................KKKK....',
+'.................KLLLLK...',
+'.................KLLELLK..',
+'K...............KDLLLLLLKK',
+'KK..KKKKKKKKKKKKDDLLLLLLLN',
+'.KKKLLLLLLLLLLLLKDDKKKKKK.',
+'..KLLLLLLLLLLLLLLKDK......',
+'..KBBBBBBBBBBBBBBBK.......',
+'...KBBBBBBBBBBBBBK........'];
+const LEGS_A=['...KBK..KBK.....KBK.KBK...','...KK...KK......KK..KK....'];
+const LEGS_B=['..KBK....KBK...KBK....KBK.','..KK.....KK....KK.....KK..'];
+const dogPal={K:'#2a1a10',B:'#73391a',L:'#a65a28',D:'#4e2610',E:'#0c0806',N:'#0c0806'};
+const dogA=sprite([...DOG,...LEGS_A],dogPal),dogB=sprite([...DOG,...LEGS_B],dogPal);
+
+const stonePal={K:'#2a2a30',G:'#9a9a98',W:'#dcdcd4',D:'#66666a'};
+const stoneS=sprite(['...KKKK...','..KGGGGK..','.KGWGGGGK.','KGGGGGGDGK','KGGGGGDDGK','KDGGGDDDDK','.KKKKKKKK.'],stonePal);
+const stoneT=sprite(['...KKK...','..KGGGK..','.KGWGGGK.','.KGGGGGK.','KGWGGGGDK','KGGGGGDGK','KGGGGGGDK','KGGGGGDDK','KGGGGDGDK','KDGGGDDDK','KDDGDDDDK','.KKKKKKK.'],stonePal);
+const tree=sprite(['....KKKK....','..KKGGGGKK..','.KGGLGGGGGK.','.KGLLGGGGGK.','KGGGGGGGGDGK','KGLGGGGGGDGK','KGGGGGGGDDGK','.KGGGGGDDDK.','.KDGGDDDDDK.','..KKDDDDKK..','....KTTK....','....KTTK....','....KTTK....','...KTTTTK...'],
+  {K:'#203018',G:'#4c9040',L:'#7cc058',D:'#2e6a2c',T:'#7a4a24'});
+const tuft=sprite(['..K.K..','.KGKGK.','KGGGGGK'],{K:'#2e5a24',G:'#6aa848'});
+const moon=sprite(['..KKK...','.KWWKK..','KWWK....','KWWK....','KWWK....','.KWWKK..','..KKK...'],{K:'#c8c8a0',W:'#f8f8d8'});
+const nightStars=Array.from({length:28},()=>[Math.random()*240|0,6+Math.random()*(102-36)|0,Math.random()<.2]);
+const bone=sprite(['.KK.....KK.','KWWKKKKKWWK','.KWWWWWWWK.','KWWKKKKKWWK','.KK.....KK.'],{K:'#5a4a3a',W:'#f8f0d8'});
+const plus50=sprite(['....KKK.KKK','.K..K...K.K','KKK.KKK.K.K','.K....K.K.K','....KKK.KKK'],{K:'#f0a020'});
+const BONE_PTS=50;
+const cloud=sprite(['.....KKKK.......','...KKWWWWKKK....','.KKWWWWWWWWWKK..','KWWWWWWWWWWWWWK.','.KKKKKKKKKKKKK..'],{K:'#a8c0c8',W:'#ffffff'});
+
+// Scenery laid out on a 480px tile that repeats
+const hill=Array.from({length:T},(_,x)=>Math.round(13+6*Math.sin(x*2*Math.PI/T*2)+4*Math.sin(x*2*Math.PI/T*5+1)));
+const trees=[16,70,96,170,250,310,336,420];
+const clouds=[[30,12],[150,26],[290,8],[400,30]];
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const pebbles=Array.from({length:46},()=>[rnd(0,T)|0,rnd(GY+3,H-2)|0,Math.random()<.3?2:1]);
+const tufts=Array.from({length:9},(_,i)=>[i*53+rnd(0,30)|0,rnd(GY+7,H-4)|0]);
+const mod=(a,n)=>((a%n)+n)%n;
+function tiled(img,tx,y,off){
+  const x=Math.round(mod(tx-off,T));
+  if(x<W)ctx.drawImage(img,x,y);
+  if(x-T>-img.width)ctx.drawImage(img,x-T,y);
+}
+
+// Sound: tiny square-wave blips, made on the first tap/key so browsers allow audio
+let ac,muted=false;
+// iPhone: play as media so the ring/silent switch doesn't mute the game (Safari 16.4+)
+try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+// iOS only unlocks audio on touchend/click/keydown (not pointerdown), so unlock on those with a silent blip
+function unlockAudio(){
+  try{
+    ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+    if(ac.state!=='running'){
+      ac.resume();
+      const b=ac.createBufferSource();b.buffer=ac.createBuffer(1,1,22050);b.connect(ac.destination);b.start(0);
+    }
+  }catch(e){}
+}
+for(const ev of ['touchend','click','keydown'])addEventListener(ev,unlockAudio,{capture:true});
+function beep(f1,f2,dur,vol=.05){
+  if(muted||!ac||ac.state!=='running')return;
+  try{
+    const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;
+    o.type='square';o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(f2,t+dur);
+    g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+    o.connect(g).connect(ac.destination);o.start(t);o.stop(t+dur);
+  }catch(e){}
+}
+function chime(){beep(660,660,.08);setTimeout(()=>beep(990,990,.12),90)}
+
+let hi=0;try{hi=+localStorage.getItem('korvrun-hi')||0}catch(e){}
+const pad=n=>String(n).padStart(5,'0');
+hiEl.textContent='HI '+pad(hi);
+
+const dog={y:GY-11,vy:0,ground:true};
+let bones=[],pops=[],nextBone=0,bonus=0,night=0,state='ready',speed,dist,score,obs,nextGap,milestone,anim=0,overAt=0;
+const off={ground:0,tree:0,hill:0,cloud:0};
+
+function reset(){
+  speed=1.8;dist=0;score=0;obs=[];nextGap=140;milestone=100;
+  bones=[];pops=[];nextBone=rnd(260,420);bonus=0;
+  dog.y=GY-11;dog.vy=0;dog.ground=true;scEl.textContent=pad(0);
+}
+reset();
+
+function jump(){
+  if(!dog.ground)return;
+  dog.vy=-3.7;dog.ground=false;beep(380,760,.12);
+}
+function press(){
+  if(state==='ready'){state='run';box.hidden=true;jump();return}
+  if(state==='run'){jump();return}
+  if(performance.now()-overAt>500){reset();state='run';overEl.hidden=true;jump()}
+}
+function release(){if(dog.vy<-1.6)dog.vy=-1.6} // let go early for a short hop
+
+function spawn(){
+  const kinds=[[[stoneS,0]],[[stoneT,0]]];
+  if(score>120)kinds.push([[stoneS,0],[stoneS,9]]);
+  if(score>250)kinds.push([[stoneS,0],[stoneT,9]],[[stoneT,0],[stoneS,8]]);
+  const parts=kinds[Math.floor(Math.random()*kinds.length)];
+  const w=Math.max(...parts.map(([s,dx])=>dx+s.width));
+  obs.push({x:W+4,parts,w});
+  nextGap=rnd(1,2.1)*(70+speed*26)+w;
+}
+
+function die(){
+  state='over';overAt=performance.now();beep(420,70,.5,.06);
+  if(score>hi){hi=score;hiEl.textContent='HI '+pad(hi);try{localStorage.setItem('korvrun-hi',hi)}catch(e){}}
+  overEl.hidden=false;
+}
+
+function update(k){
+  const target=Math.floor((score||0)/700)%2;
+  night+=Math.sign(target-night)*Math.min(Math.abs(target-night),.012*k);
+  if(state!=='run')return;
+  speed=Math.min(4.6,speed+.0011*k);
+  const dx=speed*k;
+  dist+=dx;off.ground+=dx;off.tree+=dx*.45;off.hill+=dx*.22;off.cloud+=dx*.08;anim+=k*speed;
+  dog.vy+=.19*k;dog.y+=dog.vy*k;
+  if(dog.y>=GY-11){dog.y=GY-11;dog.vy=0;dog.ground=true}
+  for(const o of obs)o.x-=dx;
+  // bones float at heights you can only reach mid-jump
+  if((nextBone-=dx)<=0){bones.push({x:W+4,y:rnd(50,78)|0,ph:Math.random()*6});nextBone=rnd(240,520)}
+  for(const bn of bones){
+    bn.x-=dx;bn.ph+=.08*k;
+    const by=bn.y+Math.round(Math.sin(bn.ph)*2);
+    if(!bn.got&&DOGX+2<bn.x+13&&DOGX+26>bn.x-2&&dog.y<by+7&&dog.y+11>by-2){
+      bn.got=true;bonus+=BONE_PTS;pops.push({x:bn.x,y:by,t:0});
+      beep(990,990,.06);setTimeout(()=>beep(1320,1320,.1),70);
+    }
+  }
+  bones=bones.filter(bn=>!bn.got&&bn.x>-14);
+  for(const p of pops){p.t+=k;p.y-=.4*k}
+  pops=pops.filter(p=>p.t<45);
+  obs=obs.filter(o=>o.x+o.w>-4);
+  if((nextGap-=dx)<=0)spawn();
+  // forgiving hitboxes: dog body only, stones shrunk by 1px
+  const dx0=DOGX+4,dy0=dog.y+2,dw=19,dh=8;
+  for(const o of obs)for(const [s,ox] of o.parts){
+    const sx=o.x+ox+1,sy=GY-s.height+1,sw=s.width-2,sh=s.height-1;
+    if(dx0<sx+sw&&dx0+dw>sx&&dy0<sy+sh&&dy0+dh>sy){die();return}
+  }
+  score=Math.floor(dist/5)+bonus;scEl.textContent=pad(score);
+  if(score>=milestone){milestone+=100;chime();hud.classList.remove('blink');void hud.offsetWidth;hud.classList.add('blink')}
+}
+
+function draw(now){
+  ctx.fillStyle='#e8f0d0';ctx.fillRect(0,0,W,H);
+  for(const [x,y] of clouds)tiled(cloud,x,y,off.cloud);
+  for(let x=0;x<W;x++){
+    const h=hill[Math.floor(mod(x+off.hill,T))];
+    ctx.fillStyle='#b8d098';ctx.fillRect(x,GY-h,1,h);
+    ctx.fillStyle='#88a870';ctx.fillRect(x,GY-h,1,1);
+  }
+  for(const x of trees)tiled(tree,x,GY-tree.height+1,off.tree);
+  ctx.fillStyle='#d8b878';ctx.fillRect(0,GY,W,H-GY);
+  ctx.fillStyle='#7a6038';ctx.fillRect(0,GY,W,1);
+  ctx.fillStyle='#b09050';
+  for(const [x,y,w] of pebbles){
+    const px=Math.round(mod(x-off.ground,T));
+    if(px<W)ctx.fillRect(px,y,w,1);
+  }
+  for(const [x,y] of tufts)tiled(tuft,x,y,off.ground);
+  for(const o of obs)for(const [s,ox] of o.parts)ctx.drawImage(s,Math.round(o.x+ox),GY-s.height+1);
+  // night: multiply a deep blue over the scene in 4 hard steps, then moon and stars on top
+  const q=Math.round(night*4)/4;
+  screenEl.classList.toggle('night',q>=.5);
+  if(q>0){
+    ctx.globalCompositeOperation='multiply';ctx.globalAlpha=q;
+    ctx.fillStyle='#3a4a90';ctx.fillRect(0,0,W,H);
+    ctx.globalCompositeOperation='source-over';
+    ctx.fillStyle='#f8f8d8';
+    for(const [x,y,big] of nightStars){
+      if(y<GY-hill[Math.floor(mod(x+off.hill,T))]-2)ctx.fillRect(x,y,big?2:1,big?2:1);
+    }
+    ctx.drawImage(moon,Math.round(mod(190-off.cloud*.5,W+20))-10,12);
+    ctx.globalAlpha=1;
+  }
+  // bones, score pops and the dog drawn last so they stay readable at night
+  for(const bn of bones)ctx.drawImage(bone,Math.round(bn.x),bn.y+Math.round(Math.sin(bn.ph)*2));
+  for(const p of pops)if(p.t<30||Math.floor(p.t/4)%2)ctx.drawImage(plus50,Math.round(p.x),Math.round(p.y)-8);
+  const flash=state==='over'&&now-overAt<600&&Math.floor((now-overAt)/100)%2;
+  if(!flash){
+    const img=state!=='run'?dogA:!dog.ground?dogB:Math.floor(anim/14)%2?dogA:dogB;
+    ctx.drawImage(img,DOGX,Math.round(dog.y));
+  }
+}
+
+let last=performance.now();
+function loop(now){
+  const k=Math.min(3,(now-last)/16.667);last=now;
+  update(k);draw(now);requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+const JUMP=['Space','ArrowUp','KeyW'];
+addEventListener('keydown',e=>{
+  if(e.code==='KeyM'){toggleMute();return}
+  if(!JUMP.includes(e.code))return;
+  e.preventDefault();if(!e.repeat)press();
+});
+addEventListener('keyup',e=>{if(JUMP.includes(e.code))release()});
+document.addEventListener('pointerdown',e=>{if(e.target.closest('#mute,.home'))return;e.preventDefault();press()});
+document.addEventListener('pointerup',release);
+document.addEventListener('pointercancel',release);
+function toggleMute(){muted=!muted;muteBtn.textContent=muted?'♪ OFF':'♪ ON'}
+muteBtn.addEventListener('click',toggleMute);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Arcade Korvkiosken</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+  :root { --pink:#ff3fa4; --cyan:#3ff6ff; --yellow:#ffe14d; --bg:#0d0221; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    font-family: 'Press Start 2P', monospace;
+    color: #fff;
+    background:
+      linear-gradient(transparent 0 calc(100% - 1px), rgba(255,63,164,.25) 0) 0 0 / 100% 40px,
+      linear-gradient(90deg, transparent 0 calc(100% - 1px), rgba(255,63,164,.25) 0) 0 0 / 40px 100%,
+      radial-gradient(ellipse at top, #2a0a5e, var(--bg) 70%);
+    display: flex; flex-direction: column; align-items: center;
+    padding: 48px 20px; overflow-x: hidden;
+  }
+  body::after { /* scanlines */
+    content: ""; position: fixed; inset: 0; pointer-events: none;
+    background: repeating-linear-gradient(0deg, rgba(0,0,0,.18) 0 2px, transparent 2px 4px);
+  }
+  .sign {
+    text-align: center; padding: 28px 36px; border: 4px solid var(--pink);
+    border-radius: 16px; box-shadow: 0 0 20px var(--pink), inset 0 0 20px var(--pink);
+    animation: flicker 4s infinite;
+  }
+  .sign small { color: var(--cyan); font-size: 12px; letter-spacing: 4px; text-shadow: 0 0 8px var(--cyan); }
+  h1 {
+    font-size: clamp(22px, 5vw, 48px); margin-top: 14px; color: var(--yellow);
+    text-shadow: 0 0 6px var(--yellow), 0 0 24px #ff8a00;
+  }
+  .tagline { margin: 28px 0 44px; font-size: 11px; color: #c9b6ff; text-align: center; line-height: 2; }
+  .tagline .blink { animation: blink 1s steps(1) infinite; color: var(--pink); }
+  .games { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 32px; width: 100%; max-width: 760px; }
+  .cab {
+    display: block; text-decoration: none; color: inherit; text-align: center;
+    background: #1a0838; border: 4px solid var(--c); border-radius: 18px 18px 6px 6px;
+    padding: 28px 18px; box-shadow: 0 0 16px var(--c);
+    transition: transform .15s, box-shadow .15s;
+  }
+  .cab:hover, .cab:focus-visible { transform: translateY(-6px) rotate(-1deg); box-shadow: 0 0 36px var(--c); outline: none; }
+  .screen {
+    font-size: 64px; height: 120px; display: grid; place-items: center;
+    background: #000; border-radius: 10px; margin-bottom: 20px;
+    box-shadow: inset 0 0 24px var(--c);
+  }
+  .screen img { width: 88px; height: 88px; image-rendering: pixelated; }
+  .cab:hover .screen img { animation: bounce .5s infinite alternate; }
+  .cab h2 { font-size: 14px; color: var(--c); text-shadow: 0 0 8px var(--c); margin-bottom: 14px; }
+  .cab p { font-size: 9px; line-height: 1.9; color: #ddd; }
+  .cab .play { display: inline-block; margin-top: 18px; font-size: 10px; padding: 10px 14px; background: var(--c); color: #000; border-radius: 4px; }
+  footer { margin-top: 56px; font-size: 8px; color: #7a6aa8; text-align: center; line-height: 2; }
+  @keyframes blink { 50% { opacity: 0; } }
+  @keyframes bounce { to { transform: translateY(-10px) scale(1.1); } }
+  @keyframes flicker { 0%, 92%, 96%, 100% { opacity: 1; } 94% { opacity: .55; } }
+</style>
+</head>
+<body>
+  <div class="sign">
+    <small>★ OPEN 24/7 ★</small>
+    <h1>ARCADE<br>KORVKIOSKEN</h1>
+  </div>
+  <p class="tagline">Hot dogs. High scores. No refunds.<br><span class="blink">INSERT COIN ▶</span></p>
+
+  <main class="games">
+    <a class="cab" href="games/korv-run.html" style="--c: var(--yellow)">
+      <div class="screen"><img src="assets/korv-run.svg" alt="Pixel dachshund"></div>
+      <h2>KORV RUN</h2>
+      <p>Help the sausage dog<br>leap over the stones!</p>
+      <span class="play">PRESS START</span>
+    </a>
+    <a class="cab" href="games/fireworks-smash.html" style="--c: var(--cyan)">
+      <div class="screen"><img src="assets/fireworks-smash.svg" alt="Pixel firework"></div>
+      <h2>FIREWORKS SMASH</h2>
+      <p>Mash the keyboard.<br>Light up the sky.</p>
+      <span class="play">PRESS START</span>
+    </a>
+    <a class="cab" href="games/fork-pop.html" style="--c: var(--pink)">
+      <div class="screen"><img src="assets/fork-pop.svg" alt="Pixel balloon and fork"></div>
+      <h2>FORK POP</h2>
+      <p>Stab balloons with a fork.<br>60 seconds. Go!</p>
+      <span class="play">PRESS START</span>
+    </a>
+    <a class="cab" href="games/korv-crossing.html" style="--c: #7dff6a">
+      <div class="screen"><img src="assets/korv-crossing.svg" alt="Pixel tractor"></div>
+      <h2>KORV CROSSING</h2>
+      <p>Get the sausage dog<br>past the tractors.</p>
+      <span class="play">PRESS START</span>
+    </a>
+  </main>
+
+  <footer>© 2026 KORVKIOSKEN AMUSEMENTS<br>MUSTARD NOT INCLUDED</footer>
+</body>
+</html>
