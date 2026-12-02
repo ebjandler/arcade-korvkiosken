@@ -9,7 +9,7 @@ A tiny retro arcade of browser games. Each game is a single self-contained HTML 
 | Game | What it is | Controls |
 |------|------------|----------|
 | 🐕 [Korv Run](games/korv-run.html) | Help the sausage dog leap over the stones. How far can you get? | Any key, or tap/click to jump. Let go early for a short hop. |
-| 🎆 [Fireworks Smash](games/fireworks-smash.html) | Mash the keyboard and light up the sky. | Laptop: any key, or click. Phone: tap anywhere and the firework bursts right under your finger. |
+| 🎆 [Fireworks Smash](games/fireworks-smash.html) | Mash the keyboard and light up the sky. | Laptop: any key, or click. Phone: tap anywhere and a firework bursts instantly under your finger. |
 | 🎈 [Fork Pop](games/fork-pop.html) | Your cursor is a fork. Pop as many rising balloons as you can in 60 seconds. Golden balloons are worth 5. | Click/tap balloons. |
 | 🚜 [Korv Crossing](games/korv-crossing.html) | Hop the sausage dog across farm roads full of tractors. Don't dawdle, the farm keeps moving! | Arrow keys / WASD, or swipe and tap. |
 

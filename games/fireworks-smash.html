@@ -99,13 +99,8 @@ function launch(pos){
   if(rockets.length>=MAX_ROCKETS)return;
   rockets.push({x,y:H+10,vx,vy,hue});
 }
-// Touch: a quick rocket straight up from below the finger that bursts right where you tapped
-function launchAt(x,y){
-  const hue=HUES[Math.floor(Math.random()*HUES.length)];
-  if(reduce||rockets.length>=MAX_ROCKETS){burst(x,y,hue);return}
-  const h=H+10-y,frames=26,g=2*h/(frames*frames);
-  rockets.push({x,y:H+10,vx:0,vy:-g*frames,g,hue});
-}
+// Touch: burst instantly right where you tapped
+function launchAt(x,y){burst(x,y,HUES[Math.floor(Math.random()*HUES.length)])}
 function burst(x,y,hue){
   // fewer sparks per burst when the sky is already full
   const room=1-sparks.length/MAX_SPARKS;if(room<=0)return;
@@ -136,7 +131,7 @@ function frame(){
   }
   ctx.globalCompositeOperation='lighter';
   for(let i=rockets.length-1;i>=0;i--){
-    const r=rockets[i];r.x+=r.vx;r.y+=r.vy;r.vy+=r.g??G;
+    const r=rockets[i];r.x+=r.vx;r.y+=r.vy;r.vy+=G;
     ctx.globalAlpha=1;ctx.fillStyle=`hsl(${r.hue},100%,75%)`;ctx.fillRect(r.x-2,r.y-2,4,4);
     if(sparks.length<MAX_SPARKS)sparks.push({x:r.x+rnd(-1,1),y:r.y+4,vx:rnd(-.4,.4),vy:rnd(.5,1.5),life:.7,decay:.04,hue:40,size:1.2});
     if(r.vy>=0){burst(r.x,r.y,r.hue);drop(rockets,i)}
@@ -192,7 +187,7 @@ cv.addEventListener('pointerdown',e=>{
 // On touch-only devices, swap the keyboard instructions for tap ones
 if(matchMedia('(hover: none) and (pointer: coarse)').matches){
   document.querySelector('#hint h1').textContent='Tap anywhere';
-  document.querySelector('#hint p').textContent='Every tap launches a firework that bursts right under your finger. Use lots of fingers at once!';
+  document.querySelector('#hint p').textContent='Every tap bursts a firework right under your finger. Use lots of fingers at once!';
 }
 }
 </script>
