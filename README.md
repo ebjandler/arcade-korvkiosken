@@ -14,6 +14,7 @@ A tiny retro arcade of browser games. Each game is a single self-contained HTML 
 | 🚜 [Korv Crossing](games/korv-crossing.html) | Hop the sausage dog across farm roads full of tractors. Don't dawdle, the farm keeps moving! | Arrow keys / WASD, or swipe and tap. |
 | ✏️ [Letter Doodle](games/letter-doodle.html) | A letter appears; draw it (capital or small). The game recognises your drawing right in the browser. 10 letters per round. | Draw with finger or mouse. ABC/abc toggle, 🔊 to hear the letter, 💡 for a trace hint. |
 | ➗ [Math Dash](games/math-dash.html) | Pick +, −, ×, ÷ or a mix and how many questions (5–30), then race the stopwatch. Personal best per setting. | Type the answer (it moves on automatically when it's right). Big number pad on phones. |
+| 🌍 [Korv's World Tour](games/korv-world-tour.html) | A geography quiz: find the country shown (flag + name, flag only, or name only; names only on Windows) and Korv the sausage dog runs there. Pick a region, 10 or all countries, English or Swedish names. | Click/tap the country. Scroll or pinch to zoom, drag to pan. |
 
 ## Play locally
 
@@ -30,6 +31,7 @@ games/
   korv-crossing.html
   letter-doodle.html
   math-dash.html
+  korv-world-tour.html
 favicon.svg         the 8-bit sausage tab icon
 assets/             pixel-art icons for the game cards
 ```
@@ -44,3 +46,8 @@ assets/             pixel-art icons for the game cards
 ## Hosting
 
 The site is set up for GitHub Pages and served from the `main` branch root. The `.nojekyll` file tells GitHub to serve the files as-is.
+
+## Credits
+
+- Map, country codes and regions in Korv's World Tour: [Natural Earth](https://www.naturalearthdata.com/) (public domain).
+- Country names come from the browser's built-in translations, and flags are the device's emoji. Where a device can't show flag emoji (e.g. Windows), the game shows names only.

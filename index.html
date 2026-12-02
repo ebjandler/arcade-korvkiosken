@@ -44,6 +44,8 @@
     padding: 28px 18px; box-shadow: 0 0 16px var(--c);
     transition: transform .15s, box-shadow .15s;
   }
+  /* an odd card out on the last row stretches across the whole grid */
+  .cab:last-child:nth-child(odd) { grid-column: 1 / -1; }
   .cab:hover, .cab:focus-visible { transform: translateY(-6px) rotate(-1deg); box-shadow: 0 0 36px var(--c); outline: none; }
   .screen {
     font-size: 64px; height: 120px; display: grid; place-items: center;
@@ -103,6 +105,12 @@
       <div class="screen"><img src="assets/math-dash.svg" alt="Pixel chalkboard with sums"></div>
       <h2>MATH DASH</h2>
       <p>Pick your sums.<br>Beat the clock!</p>
+      <span class="play">PRESS START</span>
+    </a>
+    <a class="cab" href="games/korv-world-tour.html" style="--c: #4cc9f0">
+      <div class="screen"><img src="assets/korv-world-tour.svg" alt="Pixel globe with a map pin"></div>
+      <h2>KORV'S WORLD TOUR</h2>
+      <p>Find the country on the map.<br>Korv runs there!</p>
       <span class="play">PRESS START</span>
     </a>
   </main>
