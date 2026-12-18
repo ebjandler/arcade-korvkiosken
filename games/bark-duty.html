@@ -29,6 +29,13 @@ canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelate
 .topbar .lang-toggle{background:#3a4430;border-radius:0;box-shadow:0 0 0 2px #11160d}
 .topbar .lang-toggle button{font-size:10px;border-radius:0;color:#e8f0c8;padding:8px 10px}
 .topbar .lang-toggle button.on{background:#f0c060;color:#202818}
+.tools{display:flex;align-items:center;gap:10px}
+.topbar .mode{display:inline-flex;gap:2px;padding:3px;background:#3a4430;box-shadow:0 0 0 2px #11160d;touch-action:manipulation}
+.topbar .mode button{font:inherit;font-size:10px;line-height:1;padding:8px 10px;border:0;background:none;color:#e8f0c8;cursor:pointer;opacity:.75}
+.topbar .mode button[aria-pressed="true"]{background:#f0c060;color:#202818;opacity:1}
+.topbar .mode button:focus-visible{outline:2px solid #fff;outline-offset:1px}
+.topbar .mode.locked{opacity:.4;pointer-events:none}
+html:lang(sv) .topbar .mode button{font-size:15px;padding:5px 10px}
 #mute{position:absolute;top:1.4cqw;left:1.4cqw;min-width:44px;min-height:44px;padding:0 1.6cqw;border:0;background:none;color:var(--dark);font:inherit;font-size:clamp(9px,2.2cqw,18px);cursor:pointer;z-index:2}
 #mute:focus-visible{outline:2px solid var(--dark)}
 .box{position:absolute;left:5cqw;right:5cqw;top:12cqw;padding:2.4cqw 3.4cqw;background:#f8f8f0;color:var(--dark);font-size:clamp(9px,2.6cqw,22px);line-height:1.9;border:.6cqw solid var(--dark);border-radius:1.4cqw;box-shadow:inset 0 0 0 .5cqw #f8f8f0,inset 0 0 0 1cqw #5878a8;pointer-events:none}
@@ -64,7 +71,7 @@ html:lang(sv) .help{font-size:15px;line-height:1.8}
 </head>
 <body>
 <main>
-  <div class="topbar"><a class="home" href="../index.html" data-i18n="home">◀ ARCADE</a><span id="langSlot"></span></div>
+  <div class="topbar"><a class="home" href="../index.html" data-i18n="home">◀ ARCADE</a><div class="tools"><div class="mode" id="modeSw" role="group" aria-label="Difficulty" data-i18n-aria="modeAria"><button type="button" data-mode="easy" data-i18n="easy">EASY</button><button type="button" data-mode="hard" data-i18n="hard">HARD</button></div><span id="langSlot"></span></div></div>
   <h1 data-i18n="heading">Bark Duty</h1>
   <div class="shell"><div class="screen" id="screen">
     <canvas id="c" width="180" height="120"></canvas>
@@ -90,13 +97,13 @@ Lang.init({
     start: 'TAP or press SPACE to start', gameOver: 'OH NO!', restartAria: 'Play again',
     result: 'Korv scared off {n} critters', hi: 'BEST', woof: 'WOOF!',
     help: 'Tap the left or right side of the garden (or ← →) to bark that way. Bark at a thief to get the bone back! M mutes.',
-    soundOn: '♪ ON', soundOff: '♪ OFF' },
+    soundOn: '♪ ON', soundOff: '♪ OFF', easy: 'EASY', hard: 'HARD', modeAria: 'Difficulty' },
   sv: { title: 'Skälltjänst', heading: 'Skälltjänst', home: '◀ ARKADEN', muteAria: 'Ljud av/på',
     intro: 'Djuren vill ta Korvs ben! Tryck till vänster eller höger för att skälla på dem. Stora djur behöver fler skall!',
     start: 'Tryck på skärmen eller MELLANSLAG för att börja', gameOver: 'AJ DÅ!', restartAria: 'Spela igen',
     result: 'Korv skrämde bort {n} djur', hi: 'BÄST', woof: 'VOFF!',
     help: 'Tryck på vänster eller höger sida av trädgården (eller ← →) för att skälla åt det hållet. Skäll på tjuven så får du tillbaka benet! M stänger av ljudet.',
-    soundOn: '♪ på', soundOff: '♪ av' }
+    soundOn: '♪ på', soundOff: '♪ av', easy: 'LÄTT', hard: 'SVÅR', modeAria: 'Svårighetsgrad' }
 });
 document.getElementById('langSlot').appendChild(Lang.toggle());
 </script>
@@ -308,7 +315,20 @@ const thud=()=>beep(300,240,.05,.03,0,'triangle');
 const sad=()=>{beep(440,330,.18,.05,0,'triangle');beep(330,220,.3,.05,.18,'triangle')};
 const yay=()=>{beep(660,660,.08,.05);beep(990,990,.12,.05,.09)};
 
-let hi=0;try{hi=+localStorage.getItem('bark-duty-best')||0}catch(e){}
+// Difficulty: hard is the original speed; easy has slower critters that come less often. Each has its own best.
+const modeSw=document.getElementById('modeSw');
+let mode='hard';try{if(localStorage.getItem('bark-duty-mode')==='easy')mode='easy'}catch(e){}
+const PACE={hard:1,easy:.7};
+const hiKey=()=>mode==='hard'?'bark-duty-best':'bark-duty-best-easy';
+let hi=0;
+function setMode(m){
+  mode=m;try{localStorage.setItem('bark-duty-mode',m)}catch(e){}
+  try{hi=+localStorage.getItem(hiKey())||0}catch(e){hi=0}
+  modeSw.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===m));
+  if(scEl.textContent!=='')hudText();
+}
+modeSw.querySelectorAll('button').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();if(e.detail)b.blur();if(state!=='play')setMode(b.dataset.mode)}));
+setMode(mode);
 
 let state='ready',score,bones,critters,arcs,puffs,flying,facing,barkT,lastBark,spawnIn,elapsed,overAt,tick=0;
 function reset(){
@@ -324,7 +344,7 @@ function spawn(){
   const kind=pool[Math.floor(Math.random()*pool.length)],def=T[kind];
   const dir=Math.random()<.5?1:-1,w=def.img.r.width;
   const mul=1+Math.min(t/100,.9);
-  critters.push({kind,def,dir,w,h:def.img.r.height,x:dir>0?-w:W,hp:def.hp,state:'walk',timer:rnd(30,80),spd:def.spd*mul,
+  critters.push({kind,def,dir,w,h:def.img.r.height,x:dir>0?-w:W,hp:def.hp,state:'walk',timer:rnd(30,80),spd:def.spd*mul*PACE[mode],
     bob:0,hit:0,vy:0,lift:0,bang:0,hidLong:Math.random()<Math.min(.25+t/120,.7),hid:false});
 }
 
@@ -363,7 +383,7 @@ function bump(){hud.classList.remove('blink');void hud.offsetWidth;hud.classList
 
 function gameOver(){
   state='over';overAt=performance.now();
-  if(score>hi){hi=score;try{localStorage.setItem('bark-duty-best',hi)}catch(e){}}
+  if(score>hi){hi=score;try{localStorage.setItem(hiKey(),hi)}catch(e){}}
   hudText();resultEl.textContent=Lang.t('result',{n:score});overEl.hidden=false;
 }
 
@@ -380,7 +400,7 @@ function update(k){
   const maxAlive=Math.min(1+Math.floor(t/16),5);
   if((spawnIn-=k)<=0){
     if(alive<maxAlive)spawn();
-    spawnIn=Math.max(45,170-t*1.6)*rnd(.7,1.3);
+    spawnIn=Math.max(45,170-t*1.6)*rnd(.7,1.3)/PACE[mode];
   }
   for(const c of critters){
     c.hit=Math.max(0,c.hit-k);c.bang=Math.max(0,c.bang-k);
@@ -389,7 +409,7 @@ function update(k){
       c.x-=c.dir*2.6*k;c.lift+=c.vy*k;c.vy+=.22*k;if(c.lift>0){c.lift=0;c.vy=0}
       continue;
     }
-    if(c.state==='thief'){c.x-=c.dir*1.1*k;c.bob+=k;continue}
+    if(c.state==='thief'){c.x-=c.dir*1.1*PACE[mode]*k;c.bob+=k;continue}
     if(c.state==='walk'){
       c.x+=c.dir*c.spd*k;c.bob+=k*c.spd*2;
       if((c.timer-=k)<=0){
@@ -473,7 +493,7 @@ function draw(){
 let last=performance.now();
 function loop(now){
   const k=Math.max(0,Math.min(3,(now-last)/16.667));last=now;
-  update(k);draw();requestAnimationFrame(loop);
+  modeSw.classList.toggle('locked',state==='play');update(k);draw();requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
 
@@ -490,7 +510,7 @@ addEventListener('keydown',e=>{
   if(d||e.code==='Space'||e.code==='Enter'){e.preventDefault();if(e.repeat)return;press(d)}
 });
 document.addEventListener('pointerdown',e=>{
-  if(e.target.closest('#mute,#restart,.home,.lang-toggle'))return;
+  if(e.target.closest('#mute,#restart,.home,.lang-toggle,.mode'))return;
   if(!e.target.closest('#screen')){if(state!=='play'){press()}return}
   e.preventDefault();
   const r=screenEl.getBoundingClientRect();

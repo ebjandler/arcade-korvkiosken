@@ -29,6 +29,13 @@ canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelate
 .topbar .lang-toggle{background:#3a4430;border-radius:0;box-shadow:0 0 0 2px #11160d}
 .topbar .lang-toggle button{font-size:10px;border-radius:0;color:#e8f0c8;padding:8px 10px}
 .topbar .lang-toggle button.on{background:#f0c060;color:#202818}
+.tools{display:flex;align-items:center;gap:10px}
+.topbar .mode{display:inline-flex;gap:2px;padding:3px;background:#3a4430;box-shadow:0 0 0 2px #11160d;touch-action:manipulation}
+.topbar .mode button{font:inherit;font-size:10px;line-height:1;padding:8px 10px;border:0;background:none;color:#e8f0c8;cursor:pointer;opacity:.75}
+.topbar .mode button[aria-pressed="true"]{background:#f0c060;color:#202818;opacity:1}
+.topbar .mode button:focus-visible{outline:2px solid #fff;outline-offset:1px}
+.topbar .mode.locked{opacity:.4;pointer-events:none}
+html:lang(sv) .topbar .mode button{font-size:15px;padding:5px 10px}
 #mute{position:absolute;top:1.4cqw;left:1.4cqw;min-width:44px;min-height:44px;padding:0 1.6cqw;border:0;background:none;color:var(--dark);font:inherit;font-size:clamp(9px,2.2cqw,18px);cursor:pointer;z-index:2}
 #mute:focus-visible{outline:2px solid var(--dark)}
 .box{position:absolute;left:5cqw;right:5cqw;top:12cqw;padding:2.4cqw 3.4cqw;background:#f8f8f0;color:var(--dark);font-size:clamp(9px,2.6cqw,22px);line-height:1.9;border:.6cqw solid var(--dark);border-radius:1.4cqw;box-shadow:inset 0 0 0 .5cqw #f8f8f0,inset 0 0 0 1cqw #5878a8;pointer-events:none}
@@ -65,18 +72,12 @@ html:lang(sv) .over h2{font-size:clamp(20px,6.9cqw,60px)}
 html:lang(sv) .over p{font-size:clamp(13px,3.9cqw,33px)}
 html:lang(sv) .toast{font-size:clamp(16px,5.1cqw,45px)}
 html:lang(sv) .help{font-size:15px;line-height:1.8}
-.mode{pointer-events:auto;display:inline-flex;margin-top:1.4cqw;box-shadow:0 0 0 .4cqw var(--dark);border-radius:.6cqw;overflow:hidden}
-.mode button{font:inherit;font-size:inherit;border:0;background:#f8f8f0;color:var(--dark);padding:.8cqw 2.4cqw;min-height:36px;cursor:pointer}
-.mode button[aria-pressed="true"]{background:var(--dark);color:#f8f8f0}
-.mode button:focus-visible{outline:3px solid #f0c060;outline-offset:-3px}
-.over .mode{margin:0;font-size:clamp(9px,2.4cqw,20px)}
-html:lang(sv) .over .mode{font-size:clamp(13px,3.6cqw,30px)}
 @media(prefers-reduced-motion:reduce){.arrow,.hud.blink{animation:none}.toast.show{animation:none;opacity:1}}
 </style>
 </head>
 <body>
 <main>
-  <div class="topbar"><a class="home" href="../index.html" data-i18n="home">◀ ARCADE</a><span id="langSlot"></span></div>
+  <div class="topbar"><a class="home" href="../index.html" data-i18n="home">◀ ARCADE</a><div class="tools"><div class="mode" id="modeSw" role="group" aria-label="Difficulty" data-i18n-aria="modeAria"><button type="button" data-mode="easy" data-i18n="easy">EASY</button><button type="button" data-mode="hard" data-i18n="hard">HARD</button></div><span id="langSlot"></span></div></div>
   <h1 data-i18n="heading">Bone Buffet</h1>
   <div class="shell"><div class="screen" id="screen">
     <canvas id="c" width="180" height="120"></canvas>
@@ -87,12 +88,10 @@ html:lang(sv) .over .mode{font-size:clamp(13px,3.6cqw,30px)}
       <h2 data-i18n="gameOver">TUMMY ACHE!</h2>
       <p id="result"></p>
       <button id="restart" aria-label="Play again" data-i18n-aria="restartAria"><svg id="restartIcon" aria-hidden="true"></svg></button>
-      <div class="mode" role="group" aria-label="Difficulty" data-i18n-aria="modeAria"><button type="button" data-mode="easy" data-i18n="easy">EASY</button><button type="button" data-mode="hard" data-i18n="hard">HARD</button></div>
     </div>
     <div class="box" id="box">
       <p data-i18n="intro">KORV is running through a meadow full of bones! Move UP and DOWN to gobble them. Gold bones are worth 5. Don't eat the chocolate, it's bad for dogs!</p>
       <p><span data-i18n="start">TAP or press SPACE to start</span><span class="arrow">▼</span></p>
-      <div class="mode" role="group" aria-label="Difficulty" data-i18n-aria="modeAria"><button type="button" data-mode="easy" data-i18n="easy">EASY</button><button type="button" data-mode="hard" data-i18n="hard">HARD</button></div>
     </div>
   </div></div>
   <p class="help" data-i18n="help">Drag up and down on the screen, or use ↑ ↓ (W S), to move Korv. Every 10 bones he gets a little longer! Three chocolates and it's over. M mutes.</p>
@@ -122,6 +121,7 @@ document.getElementById('langSlot').appendChild(Lang.toggle());
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
 const screenEl=document.getElementById('screen'),box=document.getElementById('box'),overEl=document.getElementById('over');
 const hud=document.getElementById('hud'),scEl=document.getElementById('sc'),hiEl=document.getElementById('hi');
+const modeSw=document.getElementById('modeSw');
 const resultEl=document.getElementById('result'),muteBtn=document.getElementById('mute'),toastEl=document.getElementById('toast');
 const W=180,H=120,FIELD=40,KX=6,KH=11,YMIN=FIELD+12,YMAX=H-2;
 ctx.imageSmoothingEnabled=false;
@@ -244,7 +244,7 @@ function setMode(m){
   document.querySelectorAll('.mode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===m));
   if(scEl.textContent!=='')hudText();
 }
-document.querySelectorAll('.mode button').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();if(state!=='play')setMode(b.dataset.mode)}));
+document.querySelectorAll('.mode button').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();if(e.detail)b.blur();if(state!=='play')setMode(b.dataset.mode)}));
 setMode(mode);
 
 let state='ready',score,hearts,ky,vy,items,crumbs,elapsed,spawnIn,scroll,chompT,hurt,overAt,tick=0,target=null,keys={};
@@ -351,7 +351,7 @@ function draw(){
 let last=performance.now();
 function loop(now){
   const k=Math.max(0,Math.min(3,(now-last)/16.667));last=now;
-  update(k);draw();requestAnimationFrame(loop);
+  modeSw.classList.toggle('locked',state==='play');update(k);draw();requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
 

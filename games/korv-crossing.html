@@ -12,11 +12,17 @@
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;overflow:hidden;background:#2c3a22;font-family:"Press Start 2P",ui-monospace,monospace;color:var(--ink);-webkit-user-select:none;user-select:none;touch-action:none}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
-#topbar{position:fixed;left:12px;top:12px;z-index:10;display:flex;align-items:stretch;gap:8px}
+#topbar{position:fixed;left:12px;top:12px;z-index:10;display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;max-width:calc(100vw - 110px)}
 #home{padding:10px 12px;background:rgba(28,36,22,.85);color:var(--gold);text-decoration:none;font-size:10px;border:2px solid var(--gold)}
 #topbar .lang-toggle{border-radius:0;padding:2px;background:rgba(28,36,22,.85);border:2px solid var(--gold);color:var(--gold)}
 #topbar .lang-toggle button{border-radius:0;font-size:10px;padding:6px 7px}
 #topbar .lang-toggle button.on{background:var(--gold);color:var(--dark)}
+#topbar .mode{display:inline-flex;gap:2px;padding:2px;background:rgba(28,36,22,.85);border:2px solid var(--gold)}
+#topbar .mode button{font:inherit;font-size:10px;line-height:1;padding:6px 7px;border:0;background:none;color:var(--gold);cursor:pointer;opacity:.75}
+#topbar .mode button[aria-pressed="true"]{background:var(--gold);color:var(--dark);opacity:1}
+#topbar .mode button:focus-visible{outline:2px solid #fff;outline-offset:1px}
+#topbar .mode.locked{opacity:.4;pointer-events:none}
+html:lang(sv) #topbar .mode button{font-size:15px;padding:4px 7px}
 #home:hover,#home:focus-visible{background:var(--gold);color:var(--dark);outline:none}
 #hud{position:fixed;top:12px;right:12px;text-align:right;font-size:clamp(12px,2.4vw,20px);line-height:1.8;pointer-events:none;text-shadow:3px 3px 0 var(--dark)}
 #hud .hi{font-size:.6em;opacity:.8}
@@ -27,12 +33,6 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .big{font-size:44px;color:var(--gold);margin:10px 0}
 button.go{font:inherit;font-size:12px;padding:14px 18px;border:0;background:var(--gold);color:var(--dark);cursor:pointer;box-shadow:4px 4px 0 #6a3a14}
 button.go:active{transform:translate(3px,3px);box-shadow:1px 1px 0 #6a3a14}
-.mode{display:flex;justify-content:center;margin:0 0 20px}
-.mode button{font:inherit;font-size:11px;padding:10px 14px;min-height:40px;border:2px solid var(--gold);background:transparent;color:var(--gold);cursor:pointer}
-.mode button+button{border-left:0}
-.mode button[aria-pressed="true"]{background:var(--gold);color:var(--dark)}
-.mode button:focus-visible{outline:3px solid #fff;outline-offset:2px}
-html:lang(sv) .mode button{font-size:16px;padding:7px 14px}
 [hidden]{display:none!important}
 /* Press Start 2P draws Å without its ring and Ä/Ö too small, so Swedish uses Tiny5 (renders smaller, hence ~1.5x sizes) */
 html:lang(sv) body,html:lang(sv) button{font-family:Tiny5,"Press Start 2P",ui-monospace,monospace}
@@ -55,7 +55,6 @@ html:lang(sv) button.go{font-size:18px;padding:11px 18px}
 <div class="overlay" id="menu"><div class="card">
   <h1>KORV<br>CROSSING</h1>
   <p data-i18n-html="intro">Help the sausage dog cross the farm.<br>Watch out for tractors!<br><br>ARROWS / WASD to hop<br>or swipe and tap on mobile</p>
-  <div class="mode" role="group" aria-label="Difficulty" data-i18n-aria="modeAria"><button type="button" data-mode="easy" data-i18n="easy">EASY</button><button type="button" data-mode="hard" data-i18n="hard">HARD</button></div>
   <button class="go" id="startBtn" data-i18n="start">PRESS START</button>
 </div></div>
 
@@ -63,7 +62,6 @@ html:lang(sv) button.go{font-size:18px;padding:11px 18px}
   <h1 id="why">SQUISHED!</h1>
   <div class="big" id="final">0</div>
   <p id="bestLine"></p>
-  <div class="mode" role="group" aria-label="Difficulty" data-i18n-aria="modeAria"><button type="button" data-mode="easy" data-i18n="easy">EASY</button><button type="button" data-mode="hard" data-i18n="hard">HARD</button></div>
   <button class="go" id="againBtn" data-i18n="again">TRY AGAIN</button>
 </div></div>
 
@@ -86,6 +84,12 @@ Lang.init({
   }
 });
 document.getElementById('topbar').appendChild(Lang.toggle());
+{ // easy/hard switch, right next to EN | SV
+  const m = document.createElement('div');
+  m.className = 'mode'; m.id = 'modeSw'; m.setAttribute('role', 'group'); m.dataset.i18nAria = 'modeAria';
+  m.innerHTML = '<button type="button" data-mode="easy" data-i18n="easy"></button><button type="button" data-mode="hard" data-i18n="hard"></button>';
+  document.getElementById('topbar').appendChild(m); Lang.apply(m.parentNode);
+}
 const COLS = 9, HOP = .12, START_ROW = 2;
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
 const $ = id => document.getElementById(id);
@@ -123,7 +127,7 @@ function setMode(m) {
   $('best').textContent = Lang.t('best', { n: best });
   if (state === 'over') { lastWasBest = false; $('bestLine').textContent = Lang.t('best', { n: best }); }
 }
-document.querySelectorAll('.mode button').forEach(b => b.addEventListener('click', () => { if (state !== 'play') setMode(b.dataset.mode); }));
+document.querySelectorAll('.mode button').forEach(b => b.addEventListener('click', e => { if (state !== 'play') setMode(b.dataset.mode); if (e.detail) b.blur(); }));
 
 function difficulty(r) { return Math.min(1, r / 150); }
 
@@ -424,6 +428,7 @@ reset();
 let last = performance.now();
 function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now;
+  $('modeSw').classList.toggle('locked', state === 'play');
   update(dt); draw(dt);
   requestAnimationFrame(frame);
 }
