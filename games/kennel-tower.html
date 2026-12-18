@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Kennel Tower</title>
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Tiny5&display=swap" rel="stylesheet">
+<style>
+/* Stack dog houses into a tower. Korv rides each new house in on balloons; tap to drop it.
+   Real balance: if the weight above any level hangs past the edge it rests on, that part topples.
+   Same handheld-console look as Bark Duty. */
+:root{color-scheme:dark;--bg:#1c2416;--ink:#e8f0c8;--dark:#202818}
+*{box-sizing:border-box;min-width:0}
+html{touch-action:manipulation}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font:14px/1.6 "Press Start 2P",ui-monospace,monospace;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+main{min-height:100dvh;display:grid;place-content:center;justify-items:center;gap:20px;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+h1{margin:0;font-size:clamp(20px,5vw,34px);line-height:1.05;font-weight:400;color:#f0c060;text-shadow:3px 3px 0 #6a3a14}
+.shell{width:min(820px,94vw,calc((100dvh - 190px)*1.5));background:#3a4430;padding:clamp(8px,2vw,18px);border-radius:10px 10px 34px 10px;box-shadow:0 0 0 3px #11160d,0 10px 0 #11160d}
+.screen{position:relative;container-type:inline-size;aspect-ratio:3/2;background:#9fd8f0;outline:3px solid #11160d;overflow:hidden;touch-action:none;cursor:pointer}
+canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.hud{position:absolute;top:3cqw;right:3cqw;display:flex;gap:3cqw;font-size:clamp(9px,2.6cqw,22px);color:var(--dark);pointer-events:none}
+.hud .hi{opacity:.55}
+.hud.blink{animation:bl .12s steps(1) 6}
+@keyframes bl{50%{visibility:hidden}}
+.topbar{justify-self:stretch;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.home{color:#f0c060;text-decoration:none;font-size:11px;padding:8px 0}
+.home:hover,.home:focus-visible{color:#fff;outline:none;text-decoration:underline}
+.topbar .lang-toggle{background:#3a4430;border-radius:0;box-shadow:0 0 0 2px #11160d}
+.topbar .lang-toggle button{font-size:10px;border-radius:0;color:#e8f0c8;padding:8px 10px}
+.topbar .lang-toggle button.on{background:#f0c060;color:#202818}
+#mute{position:absolute;top:1.4cqw;left:1.4cqw;min-width:44px;min-height:44px;padding:0 1.6cqw;border:0;background:none;color:var(--dark);font:inherit;font-size:clamp(9px,2.2cqw,18px);cursor:pointer;z-index:2}
+#mute:focus-visible{outline:2px solid var(--dark)}
+.box{position:absolute;left:5cqw;right:5cqw;top:12cqw;padding:2.4cqw 3.4cqw;background:#f8f8f0;color:var(--dark);font-size:clamp(9px,2.6cqw,22px);line-height:1.9;border:.6cqw solid var(--dark);border-radius:1.4cqw;box-shadow:inset 0 0 0 .5cqw #f8f8f0,inset 0 0 0 1cqw #5878a8;pointer-events:none}
+.box p{margin:0}
+.box[hidden],.over[hidden]{display:none}
+.arrow{display:inline-block;margin-left:1cqw;animation:bob .7s steps(2) infinite}
+@keyframes bob{50%{transform:translateY(.6cqw)}}
+.over{position:absolute;left:0;right:0;top:10cqw;display:grid;justify-items:center;gap:2.6cqw;pointer-events:none}
+.over h2{margin:0;font-weight:400;font-size:clamp(14px,4.6cqw,40px);color:#fff;text-shadow:.5cqw .5cqw 0 var(--dark)}
+.over p{margin:0;font-size:clamp(9px,2.6cqw,22px);color:#fff;text-shadow:.35cqw .35cqw 0 var(--dark)}
+#restart{pointer-events:auto;width:max(44px,9cqw);height:max(44px,8cqw);display:grid;place-items:center;border:0;border-radius:1cqw;background:var(--dark);cursor:pointer}
+#restart svg{width:60%;height:auto;shape-rendering:crispEdges}
+#restart:focus-visible{outline:3px solid #f0c060;outline-offset:2px}
+.toast{position:absolute;left:0;right:0;top:9cqw;text-align:center;font-size:clamp(11px,3.4cqw,30px);color:#fff;text-shadow:.4cqw .4cqw 0 var(--dark);pointer-events:none;opacity:0}
+.toast.show{animation:pop 1s ease-out}
+.toast.good{color:#ffe14d}
+.toast.warn{color:#ff7a5a}
+@keyframes pop{0%{opacity:0;transform:scale(.6)}15%{opacity:1;transform:scale(1.15)}30%{transform:scale(1)}75%{opacity:1}100%{opacity:0;transform:translateY(-2cqw)}}
+.help{margin:0;max-width:60ch;text-align:center;font-size:10px;line-height:2.2;color:#a8b890}
+@media(orientation:landscape) and (max-height:520px){
+  h1,.help{display:none}
+  main{gap:0;padding-block:max(6px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-bottom))}
+  .shell{width:min(100vw - max(16px,env(safe-area-inset-left)) - max(16px,env(safe-area-inset-right)),150dvh - 60px);padding:6px;border-radius:8px;box-shadow:0 0 0 3px #11160d}
+}
+/* Swedish: Press Start 2P has no proper Å/Ä/Ö, so use Tiny5 (renders smaller, hence ~1.5x sizes) */
+html:lang(sv) body,html:lang(sv) button{font-family:Tiny5,"Press Start 2P",ui-monospace,monospace}
+/* the title keeps the pixel font: Tiny5's capital V looks like a Y */
+html:lang(sv) h1,html:lang(sv) .topbar .lang-toggle button{font-family:"Press Start 2P",ui-monospace,monospace}
+html:lang(sv) .home{font-size:16px}
+html:lang(sv) .hud{font-size:clamp(13px,3.9cqw,33px)}
+html:lang(sv) #mute{font-size:clamp(13px,3.3cqw,27px)}
+html:lang(sv) .box{font-size:clamp(13px,3.9cqw,33px);line-height:1.6}
+html:lang(sv) .over h2{font-size:clamp(20px,6.9cqw,60px)}
+html:lang(sv) .over p{font-size:clamp(13px,3.9cqw,33px)}
+html:lang(sv) .toast{font-size:clamp(16px,5.1cqw,45px)}
+html:lang(sv) .help{font-size:15px;line-height:1.8}
+@media(prefers-reduced-motion:reduce){.arrow,.hud.blink{animation:none}.toast.show{animation:none;opacity:1}}
+</style>
+</head>
+<body>
+<main>
+  <div class="topbar"><a class="home" href="../index.html" data-i18n="home">◀ ARCADE</a><span id="langSlot"></span></div>
+  <h1 data-i18n="heading">Kennel Tower</h1>
+  <div class="shell"><div class="screen" id="screen">
+    <canvas id="c" width="180" height="120"></canvas>
+    <button id="mute" aria-label="Toggle sound" data-i18n-aria="muteAria">♪ ON</button>
+    <div class="hud" id="hud"><span class="hi" id="hi"></span><span id="sc"></span></div>
+    <div class="toast" id="toast" aria-live="polite"></div>
+    <div class="over" id="over" hidden>
+      <h2 data-i18n="gameOver">CRASH!</h2>
+      <p id="result"></p>
+      <button id="restart" aria-label="Play again" data-i18n-aria="restartAria"><svg id="restartIcon" aria-hidden="true"></svg></button>
+    </div>
+    <div class="box" id="box">
+      <p data-i18n="intro">Stack dog houses as high as you can! TAP to drop. Off-centre houses make the tower WOBBLY. Too far and it topples!</p>
+      <p><span data-i18n="start">TAP or press SPACE to start</span><span class="arrow">▼</span></p>
+    </div>
+  </div></div>
+  <p class="help" data-i18n="help">Tap the screen (or press Space) to drop the house. A house may stick out over the edge, but if too much weight hangs over, everything above comes down. Balance it with the next one! M mutes.</p>
+</main>
+<script src="../lang.js"></script>
+<script>
+Lang.init({
+  en: { title: 'Kennel Tower', heading: 'Kennel Tower', home: '◀ ARCADE', muteAria: 'Toggle sound',
+    intro: 'Stack dog houses as high as you can! TAP to drop. Off-centre houses make the tower WOBBLY. Too far and it topples!',
+    start: 'TAP or press SPACE to start', gameOver: 'CRASH!', restartAria: 'Play again',
+    result0: 'No houses stacked this time', result1: 'Your tower was 1 house tall', result: 'Your tower was {n} houses tall',
+    hi: 'BEST', perfect: 'PERFECT!', wobbly: 'WOBBLY!', steady: 'PHEW, STEADY!',
+    help: 'Tap the screen (or press Space) to drop the house. A house may stick out over the edge, but if too much weight hangs over, everything above comes down. Balance it with the next one! M mutes.',
+    soundOn: '♪ ON', soundOff: '♪ OFF' },
+  sv: { title: 'Kojtornet', heading: 'Kojtornet', home: '◀ ARKADEN', muteAria: 'Ljud av/på',
+    intro: 'Stapla hundkojor så högt du kan! Tryck för att släppa. Hamnar de snett blir tornet VINGLIGT. För snett och det rasar!',
+    start: 'Tryck på skärmen eller MELLANSLAG för att börja', gameOver: 'KRASCH!', restartAria: 'Spela igen',
+    result0: 'Inga kojor staplade den här gången', result1: 'Ditt torn blev 1 koja högt', result: 'Ditt torn blev {n} kojor högt',
+    hi: 'BÄST', perfect: 'PERFEKT!', wobbly: 'VINGLIGT!', steady: 'PUH, STADIGT!',
+    help: 'Tryck på skärmen (eller mellanslag) för att släppa kojan. En koja får sticka ut över kanten, men hänger för mycket vikt utanför rasar allt ovanför. Väg upp med nästa koja! M stänger av ljudet.',
+    soundOn: '♪ på', soundOff: '♪ av' }
+});
+document.getElementById('langSlot').appendChild(Lang.toggle());
+</script>
+<script>
+{
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+const screenEl=document.getElementById('screen'),box=document.getElementById('box'),overEl=document.getElementById('over');
+const hud=document.getElementById('hud'),scEl=document.getElementById('sc'),hiEl=document.getElementById('hi');
+const resultEl=document.getElementById('result'),muteBtn=document.getElementById('mute'),toastEl=document.getElementById('toast');
+const W=180,H=120,GROUND=112,HW=28,HH=16,CX=90,XMIN=4,XMAX=W-4-HW,TOP_ON_SCREEN=80,GAP=30;
+ctx.imageSmoothingEnabled=false;
+{const R=['...KKKKK....','..KKKKKKK.K.','.KK.....KKK.','KK.....KKKK.','KK..........','KK..........','KK........KK','KK........KK','.KK......KK.','..KKKKKKKK..','...KKKKKK...'];
+ const svg=document.getElementById('restartIcon');svg.setAttribute('viewBox',`0 0 ${R[0].length} ${R.length}`);
+ svg.innerHTML=R.flatMap((r,y)=>[...r].map((c,x)=>c==='K'?`<rect x="${x}" y="${y}" width="1" height="1" fill="#e8f0d0"/>`:'')).join('');}
+
+const rnd=(a,b)=>a+Math.random()*(b-a);
+function sprite(rows,pal){
+  const w=Math.max(...rows.map(r=>r.length));
+  const c=document.createElement('canvas');c.width=w;c.height=rows.length;
+  const x=c.getContext('2d');
+  rows.forEach((r,j)=>[...r].forEach((ch,i)=>{if(pal[ch]){x.fillStyle=pal[ch];x.fillRect(i,j,1,1)}}));
+  return c;
+}
+function flip(src){
+  const c=document.createElement('canvas');c.width=src.width;c.height=src.height;
+  const x=c.getContext('2d');x.scale(-1,1);x.drawImage(src,-src.width,0);return c;
+}
+const pair=img=>({r:img,l:flip(img)});
+
+// Korv (same dachshund as the other games), 26x11, facing right
+const DOG=[
+'..................KKKK....',
+'.................KLLLLK...',
+'.................KLLELLK..',
+'K...............KDLLLLLLKK',
+'KK..KKKKKKKKKKKKDDLLLLLLLN',
+'.KKKLLLLLLLLLLLLKDDKKKKKK.',
+'..KLLLLLLLLLLLLLLKDK......',
+'..KBBBBBBBBBBBBBBBK.......',
+'...KBBBBBBBBBBBBBK........'];
+const BARK=DOG.map((r,i)=>i===5?'.KKKLLLLLLLLLLLLKDDKRRK...':i===6?'..KLLLLLLLLLLLLLLKDLLLLK..':i===7?'..KBBBBBBBBBBBBBBBKKKKK...':r);
+const WAG=DOG.map((r,i)=>i===3?'.'+r.slice(1):i===4?'K'+r.slice(1):i===5?'KK'+r.slice(2):r);
+const LEGS=['...KBK..KBK.....KBK.KBK...','...KK...KK......KK..KK....'];
+const dogPal={K:'#2a1a10',B:'#73391a',L:'#a65a28',D:'#4e2610',E:'#0c0806',N:'#0c0806',R:'#d83a4a'};
+const korvIdle=pair(sprite([...DOG,...LEGS],dogPal)),korvWag=pair(sprite([...WAG,...LEGS],dogPal)),korvBark=pair(sprite([...BARK,...LEGS],dogPal));
+const KW=26,KH=11;
+
+// Dog houses: flat shingled roof, plank walls, arched door. 28x16.
+const DOOR=['...KKKK...','..KEEEEK..','.KEEEEEEK.','.KEEEEEEK.','.KEEEEEEK.','.KEEEEEEK.','.KEEEEEEK.','.KEEEEEEK.'];
+const HOUSE_COLS=[
+  ['#d85a40','#b04530','#5a4a8a','#3e3266'],
+  ['#4a86d0','#3468a8','#c84a3a','#962e24'],
+  ['#f0c040','#c89a28','#3a7a4a','#24583a'],
+  ['#6cbc50','#4a9a38','#8a4a2a','#62321a'],
+  ['#e88ab8','#c06a98','#4a5aa0','#323e7a'],
+  ['#f4f0e0','#cfc8b0','#d0503a','#a03828']];
+const houseImgs=HOUSE_COLS.map(([w,wd,r,rd])=>{
+  const rows=[];
+  for(let y=0;y<HH;y++){let s='';
+    for(let x=0;x<HW;x++){
+      const edge=x===0||x===HW-1;let c;
+      if(y<4)c=y===0||edge?'K':y===3?'D':((x+(y%2)*2)%4===0?'D':'R');
+      else{
+        c=edge||y===HH-1?'K':(x%6===3?'w':'W');
+        const dy=y-7,dx=x-9;
+        if(dy>=0&&dy<DOOR.length&&dx>=0&&dx<10&&DOOR[dy][dx]!=='.')c=DOOR[dy][dx];
+      }
+      s+=c;
+    }rows.push(s);}
+  return sprite(rows,{K:'#2a1a10',R:r,D:rd,W:w,w:wd,E:'#1a0f08'});
+});
+const balloonPal=['#ff4a6a','#ffd84d','#4ac8f0','#8ae060','#c080ff'];
+const balloonImgs=balloonPal.map(c=>sprite(['.KKK.','KCCWK','KCCCK','KCCCK','.KCK.','..K..'],{K:'#2a1a10',C:c,W:'#fff'}));
+
+// Sound
+let ac,muted=false;
+try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+function unlockAudio(){
+  try{
+    ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+    if(ac.state!=='running'){
+      ac.resume();
+      const b=ac.createBufferSource();b.buffer=ac.createBuffer(1,1,22050);b.connect(ac.destination);b.start(0);
+    }
+  }catch(e){}
+}
+for(const ev of ['touchend','click','keydown'])addEventListener(ev,unlockAudio,{capture:true});
+function beep(f1,f2,dur,vol=.05,delay=0,type='square'){
+  if(muted||!ac||ac.state!=='running')return;
+  try{
+    const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+delay;
+    o.type=type;o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(f2,t+dur);
+    g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+    o.connect(g).connect(ac.destination);o.start(t);o.stop(t+dur);
+  }catch(e){}
+}
+const whoosh=()=>beep(700,250,.18,.03,0,'triangle');
+const thud=()=>{beep(180,90,.12,.08,0,'triangle');beep(90,60,.1,.05,.02)};
+const ding=()=>{beep(880,880,.07,.05);beep(1320,1320,.14,.05,.08)};
+const creak=()=>{beep(140,190,.25,.035,0,'sawtooth');beep(190,130,.3,.03,.25,'sawtooth')};
+const crash=()=>{for(let i=0;i<5;i++)beep(rnd(120,260),60,.18,.06,i*.09,'square')};
+const woof=()=>{beep(430,250,.08,.07);beep(390,200,.11,.07,.09)};
+const yelp=()=>beep(900,500,.25,.05);
+
+let hi=0;try{hi=+localStorage.getItem('kennel-tower-best')||0}catch(e){}
+
+// World coordinates: y grows downwards, the ground is at GROUND. Screen y = world y - cam.
+let state='ready',houses,cur,korv,cam,camT,score,wob,tick=0,phaseT,group,floaters,dust,overAt,barkT,lastImg=-1;
+const top=()=>houses[houses.length-1];
+function newImg(){let i;do i=Math.floor(Math.random()*houseImgs.length);while(i===lastImg);lastImg=i;return houseImgs[i]}
+function reset(){
+  houses=[{x:CX-HW/2,y:GROUND-HH,img:newImg()}];
+  korv={x:CX-KW/2,y:GROUND-HH,face:1,hop:null};
+  cam=0;camT=0;score=0;wob=0;group=null;floaters=[];dust=[];barkT=0;cur=null;
+  hudText();
+}
+function hudText(){scEl.textContent=String(score);hiEl.textContent=Lang.t('hi')+' '+hi}
+reset();
+
+function toast(key,cls){
+  toastEl.textContent=Lang.t(key);toastEl.className='toast';void toastEl.offsetWidth;toastEl.className='toast show '+(cls||'');
+}
+function bump(){hud.classList.remove('blink');void hud.offsetWidth;hud.classList.add('blink')}
+
+function spawnHouse(){
+  const fromLeft=Math.random()<.5;
+  const ty=top().y-HH-GAP;
+  cur={x:fromLeft?XMIN:XMAX,y:ty-50,ty,sy:ty-50,dir:fromLeft?1:-1,vy:0,rot:0,img:newImg(),
+    balloons:[Math.floor(rnd(0,5)),Math.floor(rnd(0,5))]};
+  state='arrive';phaseT=0;
+}
+
+// Is the tower balanced? For every joint, the houses above it must have their centre of mass over the part they rest on.
+function balance(){
+  let m=1;
+  for(let i=0;i<houses.length-1;i++){
+    const a=houses[i],b=houses[i+1];
+    const lo=Math.max(a.x,b.x),hi2=Math.min(a.x,b.x)+HW;
+    let s=0;for(let j=i+1;j<houses.length;j++)s+=houses[j].x+HW/2;
+    const com=s/(houses.length-1-i);
+    if(com<lo||com>hi2)return{fail:i,dir:com>hi2?1:-1,pivot:com>hi2?hi2:lo};
+    m=Math.min(m,Math.min(com-lo,hi2-com)/(HW/2));
+  }
+  return{fail:-1,m};
+}
+
+function drop(){
+  if(state!=='swing')return;
+  state='drop';cur.vy=.6;whoosh();
+  // let go of the balloons
+  cur.balloons.forEach((b,i)=>floaters.push({img:balloonImgs[b],x:cur.x+(i?HW-6:1),y:cur.y-24,vx:rnd(-.3,.3)+(i?.15:-.15),vy:-.7}));
+  cur.balloons=[];
+}
+
+function land(){
+  const t=top();
+  const ov=Math.min(cur.x,t.x)+HW-Math.max(cur.x,t.x);
+  if(ov<=0){ // missed the tower completely
+    state='miss';phaseT=0;cur.spin=cur.x+HW/2<t.x+HW/2?-1:1;yelp();
+    return;
+  }
+  cur.y=t.y-HH;
+  const perfect=Math.abs(cur.x-t.x)<=1.5;
+  if(perfect)cur.x=t.x;
+  houses.push({x:cur.x,y:cur.y,img:cur.img});
+  cur=null;thud();
+  for(let i=0;i<8;i++)dust.push({x:top().x+rnd(0,HW),y:top().y+HH,vx:rnd(-.6,.6),vy:rnd(-.5,-.1),t:0});
+  const b=balance();
+  if(b.fail>=0){ // topple everything above the joint that gave way
+    const base=houses[b.fail];
+    const fallen=houses.splice(b.fail+1);
+    group={houses:fallen,px:b.pivot,py:base.y,dir:b.dir,ang:0,av:0,dy:0,vy:0,korvDx:korv.x-b.pivot,korvDy:korv.y-base.y};
+    state='topple';phaseT=0;creak();
+    return;
+  }
+  score++;hudText();bump();
+  const was=wob;
+  wob=Math.max(0,Math.min(1,(.45-b.m)/.45));
+  if(perfect){toast('perfect','good');ding();barkT=24;woof()}
+  else if(wob>.55){toast('wobbly','warn');creak()}
+  else if(was>.55&&wob<.3){toast('steady','good');ding()}
+  phaseT=0;state='settle';
+}
+
+function gameOver(){
+  state='over';overAt=performance.now();
+  if(score>hi){hi=score;try{localStorage.setItem('kennel-tower-best',hi)}catch(e){}}
+  hudText();showResult();overEl.hidden=false;
+}
+function showResult(){resultEl.textContent=score===0?Lang.t('result0'):score===1?Lang.t('result1'):Lang.t('result',{n:score})}
+
+function swaySpeed(){return Math.min(.75+score*.07,2.1)}
+// tower sway: wobbly towers rock, more at the top (drawing only)
+function swayAt(i){return houses.length>1?wob*2.2*Math.sin(tick*.14)*(i/(houses.length-1)):0}
+
+function update(k){
+  tick+=k;barkT=Math.max(0,barkT-k);
+  for(const f of floaters){f.x+=f.vx*k;f.y+=f.vy*k;f.vy-=.01*k}
+  floaters=floaters.filter(f=>f.y-cam>-20);
+  for(const d of dust){d.t+=k;d.x+=d.vx*k;d.y+=d.vy*k}
+  dust=dust.filter(d=>d.t<22);
+  camT=Math.min(0,top().y-TOP_ON_SCREEN);
+  cam+=(camT-cam)*Math.min(1,.08*k);
+  if(korv.hop){
+    const h=korv.hop;h.t+=k;const p=Math.min(1,h.t/h.d);
+    korv.x=h.x0+(h.x1-h.x0)*p;korv.y=h.y0+(h.y1-h.y0)*p-Math.sin(p*Math.PI)*14;
+    if(p>=1)korv.hop=null;
+  }
+  if(state==='arrive'){
+    phaseT+=k;const p=Math.min(1,phaseT/30),e=1-(1-p)*(1-p);
+    cur.y=cur.sy+(cur.ty-cur.sy)*e;
+    if(p>=1&&!korv.hop&&!cur.boarded){
+      cur.boarded=true;korv.face=cur.dir;
+      korv.hop={x0:korv.x,y0:korv.y,x1:cur.x+1,y1:cur.y,t:0,d:20};
+    }
+    if(cur.boarded&&!korv.hop)state='swing';
+  }else if(state==='swing'){
+    cur.x+=cur.dir*swaySpeed()*k;
+    if(cur.x<XMIN){cur.x=XMIN;cur.dir=1}
+    if(cur.x>XMAX){cur.x=XMAX;cur.dir=-1}
+    cur.y=cur.ty+Math.sin(tick*.08)*1.2;
+    korv.face=cur.dir;korv.x=cur.x+1;korv.y=cur.y;
+  }else if(state==='drop'){
+    cur.vy+=.28*k;cur.y+=cur.vy*k;
+    korv.x=cur.x+1;korv.y=cur.y;
+    if(cur.y+HH>=top().y)land();
+  }else if(state==='settle'){
+    phaseT+=k;if(phaseT>14)spawnHouse();
+  }else if(state==='miss'){
+    phaseT+=k;cur.vy+=.28*k;cur.y+=cur.vy*k;cur.x+=cur.spin*.5*k;cur.rot+=cur.spin*.06*k;
+    korv.x=cur.x+1;korv.y=cur.y;
+    if(phaseT>70)gameOver();
+  }else if(state==='topple'){
+    phaseT+=k;const g=group;
+    g.av+=g.dir*.0035*k;g.ang+=g.av*k;
+    if(Math.abs(g.ang)>.5){g.vy+=.25*k;g.dy+=g.vy*k}
+    if(phaseT>18&&!g.crashed&&Math.abs(g.ang)>.9){g.crashed=true;crash();yelp()}
+    if(phaseT>100)gameOver();
+  }
+}
+
+function drawHouse(img,x,y){ctx.drawImage(img,Math.round(x),Math.round(y))}
+function drawKorv(x,y,face){
+  const set=barkT>0?korvBark:((state==='swing'||state==='arrive')&&Math.floor(tick/10)%2?korvWag:korvIdle);
+  ctx.drawImage(face>0?set.r:set.l,Math.round(x),Math.round(y-KH));
+}
+
+function sky(){
+  const h=Math.max(0,-cam),p=Math.min(1,h/700);
+  const mix=(a,b)=>a.map((v,i)=>Math.round(v+(b[i]-v)*p));
+  const c1=mix([159,216,240],[20,26,70]),c2=mix([216,240,248],[60,60,120]);
+  const g=ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,`rgb(${c1})`);g.addColorStop(1,`rgb(${c2})`);
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  if(p>.35){ // stars far up
+    ctx.fillStyle=`rgba(255,255,230,${Math.min(1,(p-.35)*2)})`;
+    for(let i=0;i<40;i++){const sx=(i*53)%W,sy=((i*97)%H+(-cam*.2))%H;if(Math.floor(tick/30+i)%7)ctx.fillRect(sx,sy|0,1,1)}
+  }
+  // clouds, slower than the tower (parallax)
+  for(let i=0;i<30;i++){
+    const wy=GROUND-50-i*70,sy=wy-cam*.6;
+    if(sy<-20||sy>H)continue;
+    const sx=((i*67+tick*.05*(i%2?1:-1))%(W+60)+W+60)%(W+60)-40;
+    ctx.fillStyle='rgba(255,255,255,.85)';
+    ctx.fillRect(sx|0,sy|0,26,5);ctx.fillRect((sx+5)|0,(sy-3)|0,12,3);ctx.fillRect((sx+14)|0,(sy-5)|0,8,5);
+  }
+}
+function ground(){
+  const gy=GROUND-cam;if(gy>H)return;
+  ctx.fillStyle='#78bc54';ctx.fillRect(0,gy,W,H-gy+1);
+  ctx.fillStyle='#5ea040';ctx.fillRect(0,gy,W,1);
+  ctx.fillStyle='#6cb04a';for(let y=gy+4;y<H;y+=5)ctx.fillRect(0,y,W,2);
+  for(let i=0;i<14;i++){ctx.fillStyle=['#fff','#ffd84d','#ff9ad0'][i%3];ctx.fillRect((i*41)%W,gy+2+(i*7)%8,1,1)}
+}
+
+function draw(){
+  sky();
+  // distant hills
+  {const hy=GROUND-cam*.85;if(hy-20<H){ctx.fillStyle='#a8d080';for(let x=0;x<W;x++){const h=Math.round(10+4*Math.sin(x/19)+2*Math.sin(x/7));ctx.fillRect(x,hy-h,1,h+2)}}}
+  // the tower
+  houses.forEach((h,i)=>drawHouse(h.img,h.x+swayAt(i),h.y-cam));
+  // toppling part
+  if(group){
+    const g=group;
+    ctx.save();ctx.translate(Math.round(g.px),Math.round(g.py-cam+g.dy));ctx.rotate(g.ang);
+    for(const h of g.houses)ctx.drawImage(h.img,Math.round(h.x-g.px),Math.round(h.y-g.py));
+    const set=korvIdle;ctx.drawImage(korv.face>0?set.r:set.l,Math.round(g.korvDx),Math.round(g.korvDy-KH));
+    ctx.restore();
+  }
+  // the house being dropped, with its balloons
+  if(cur){
+    if(state==='miss'){
+      ctx.save();ctx.translate(Math.round(cur.x+HW/2),Math.round(cur.y-cam+HH/2));ctx.rotate(cur.rot);
+      ctx.drawImage(cur.img,-HW/2,-HH/2);
+      ctx.drawImage(korv.face>0?korvIdle.r:korvIdle.l,-HW/2+1,-HH/2-KH);
+      ctx.restore();
+    }else{
+      const x=Math.round(cur.x),y=Math.round(cur.y-cam);
+      cur.balloons.forEach((b,i)=>{
+        const bx=x+(i?HW-6:1),by=y-24+Math.round(Math.sin(tick*.1+i*2));
+        ctx.fillStyle='#2a1a10';
+        for(let s=0;s<18;s++)ctx.fillRect(Math.round(bx+2+((i?HW-1:0)-(bx+2-x))*s/18),by+6+s,1,1);
+        ctx.drawImage(balloonImgs[b],bx,by);
+      });
+      drawHouse(cur.img,x,y);
+    }
+  }
+  // Korv (unless he's riding a falling piece, drawn above)
+  if(state!=='topple'&&state!=='miss'&&!(state==='over'&&(group||cur))){
+    const onTop=!cur||korv.hop||state==='arrive';
+    const sx=onTop&&!korv.hop&&!cur?swayAt(houses.length-1):0;
+    drawKorv(korv.x+sx,korv.y-cam,korv.face);
+  }
+  if(state==='over'&&cur&&!group){ // keep showing the missed house where it fell
+    ctx.save();ctx.translate(Math.round(cur.x+HW/2),Math.round(cur.y-cam+HH/2));ctx.rotate(cur.rot);
+    ctx.drawImage(cur.img,-HW/2,-HH/2);ctx.drawImage(korv.face>0?korvIdle.r:korvIdle.l,-HW/2+1,-HH/2-KH);ctx.restore();
+  }
+  ground();
+  for(const f of floaters){
+    ctx.fillStyle='#2a1a10';for(let s=0;s<10;s++)ctx.fillRect(Math.round(f.x+2+Math.sin(s*.6+tick*.1)),Math.round(f.y-cam+6+s),1,1);
+    ctx.drawImage(f.img,Math.round(f.x),Math.round(f.y-cam));
+  }
+  for(const d of dust){ctx.fillStyle=`rgba(240,230,200,${1-d.t/22})`;ctx.fillRect(Math.round(d.x),Math.round(d.y-cam),2,2)}
+  // drop guide while swinging: a faint line straight down
+  if(state==='swing'){
+    ctx.fillStyle='rgba(32,40,24,.18)';
+    const gx=Math.round(cur.x+HW/2),y0=Math.round(cur.y-cam+HH+2),y1=Math.round(top().y-cam);
+    for(let y=y0;y<y1;y+=3)ctx.fillRect(gx,y,1,1);
+  }
+}
+
+let last=performance.now();
+function loop(now){
+  const k=Math.max(0,Math.min(3,(now-last)/16.667));last=now;
+  update(k);draw();requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+function start(){reset();box.hidden=true;overEl.hidden=true;spawnHouse()}
+function press(){
+  if(state==='ready'){start();return}
+  if(state==='over'){if(performance.now()-overAt>700)start();return}
+  drop();
+}
+addEventListener('keydown',e=>{
+  if(e.code==='KeyM'){toggleMute();return}
+  if(e.target.closest&&e.target.closest('button,a'))return;
+  if(e.code==='Space'||e.code==='Enter'||e.code==='ArrowDown'){e.preventDefault();if(e.repeat)return;press()}
+});
+document.addEventListener('pointerdown',e=>{
+  if(e.target.closest('#mute,#restart,.home,.lang-toggle'))return;
+  if(!e.target.closest('#screen')){if(state==='ready'||state==='over')press();return}
+  e.preventDefault();press();
+});
+document.getElementById('restart').addEventListener('click',e=>{e.stopPropagation();if(state==='over')start()});
+function toggleMute(){muted=!muted;muteBtn.textContent=Lang.t(muted?'soundOff':'soundOn')}
+muteBtn.addEventListener('click',toggleMute);
+muteBtn.textContent=Lang.t('soundOn');
+Lang.onChange(()=>{
+  muteBtn.textContent=Lang.t(muted?'soundOff':'soundOn');hudText();
+  if(state==='over')showResult();
+});
+}
+</script>
+</body>
+</html>

@@ -35,8 +35,9 @@ a,button{touch-action:manipulation}
 #msg.show{opacity:1;transform:translateX(-50%)}
 #msg.good{background:#2f9e5a}
 .zoom{position:fixed;right:12px;bottom:max(12px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}
-.zoom button{width:46px;height:46px;border-radius:50%;border:0;background:#fff;font:inherit;font-size:24px;font-weight:700;color:var(--ink);box-shadow:0 2px 8px rgba(45,42,74,.2);cursor:pointer}
-#skip{position:fixed;left:12px;bottom:max(12px,env(safe-area-inset-bottom));border:0;font:inherit;cursor:pointer}
+.zoom button{width:46px;height:46px;border-radius:50%;border:0;background:#fff;font:inherit;font-size:24px;font-weight:700;color:var(--ink);box-shadow:0 2px 8px rgba(45,42,74,.2);cursor:pointer;display:grid;place-items:center}
+.bl{position:fixed;left:12px;bottom:max(12px,env(safe-area-inset-bottom));display:flex;gap:8px}
+.bl .pill{border:0;font:inherit;cursor:pointer}
 /* overlays */
 .overlay{position:fixed;inset:0;display:grid;place-items:center;background:rgba(159,211,238,.55);backdrop-filter:blur(3px);padding:16px;overflow:auto}
 .card{background:#fff;border-radius:24px;padding:24px 26px;text-align:center;box-shadow:0 10px 40px rgba(45,42,74,.2);max-width:560px;width:100%}
@@ -70,8 +71,8 @@ a,button{touch-action:manipulation}
   <div class="pill" id="stats" hidden></div>
 </div>
 <div id="msg"></div>
-<button class="pill" id="skip" hidden data-i18n="skip">Show me 👀</button>
-<div class="zoom"><button id="zin" aria-label="Zoom in" data-i18n-aria="zoomIn">+</button><button id="zout" aria-label="Zoom out" data-i18n-aria="zoomOut">−</button><button id="zreset" aria-label="Reset view" data-i18n-aria="resetView">⟲</button></div>
+<div class="bl"><button class="pill" id="skip" hidden data-i18n="skip">Show me 👀</button><button class="pill" id="restart" hidden data-i18n="restart">Restart ↺</button></div>
+<div class="zoom"><button id="zin" aria-label="Zoom in" data-i18n-aria="zoomIn">+</button><button id="zout" aria-label="Zoom out" data-i18n-aria="zoomOut">−</button><button id="zreset" aria-label="Reset view" data-i18n-aria="resetView"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
 
 <div class="overlay" id="setup"><div class="card">
   <svg class="dogpic" id="dogpic" viewBox="0 3 16 13"></svg>
@@ -108,7 +109,7 @@ a,button{touch-action:manipulation}
 <script src="../lang.js"></script>
 <script>
 Lang.init({
-  en: { title: "Korv's World Tour", home: '← Arcade', find: 'Help Korv find', skip: 'Show me 👀',
+  en: { title: "Korv's World Tour", home: '← Arcade', find: 'Help Korv find', skip: 'Show me 👀', restart: 'Restart ↺',
     zoomIn: 'Zoom in', zoomOut: 'Zoom out', resetView: 'Reset view',
     intro: 'Korv the sausage dog wants to see the world! Find each country on the map and Korv will run there.',
     whereTo: 'Where to?', r_europe: 'Europe', r_africa: 'Africa', r_asia: 'Asia', r_north: 'North & Central America',
@@ -119,7 +120,7 @@ Lang.init({
     endText: 'Korv visited {n} countries in {secs}s. You found {first} on the first try!',
     newBest: '★ New best trip! ★', best: 'Best: {pct}% in {time}s', setupBest: 'Best trip here: {pct}% in {time}s',
     woofYes: 'Woof! {name}! 🐾', woofNo: "Woof? That's {name}!", hintMsg: "It's the blinking one! Tap it." },
-  sv: { title: 'Korvs världsresa', home: '← Arkaden', find: 'Hjälp Korv hitta', skip: 'Visa mig 👀',
+  sv: { title: 'Korvs världsresa', home: '← Arkaden', find: 'Hjälp Korv hitta', skip: 'Visa mig 👀', restart: 'Börja om ↺',
     zoomIn: 'Zooma in', zoomOut: 'Zooma ut', resetView: 'Återställ kartan',
     intro: 'Taxen Korv vill se världen! Hitta varje land på kartan så springer Korv dit.',
     whereTo: 'Vart ska vi?', r_europe: 'Europa', r_africa: 'Afrika', r_asia: 'Asien', r_north: 'Nord- och Centralamerika',
@@ -275,8 +276,9 @@ function runDog(to, done) {
   const tp = document.createElementNS(NS, 'path');
   tp.setAttribute('d', `M${from.x},${from.y} Q${ctrl[0]},${ctrl[1]} ${to[0]},${to[1]}`);
   trailG.appendChild(tp);
-  const len = tp.getTotalLength(), dur = Math.min(900, 350 + dist * 2), t0 = performance.now();
+  const len = tp.getTotalLength(), dur = Math.min(900, 350 + dist * 2), t0 = performance.now(), r = round;
   const step = now => {
+    if (r !== round) return; // a restart happened mid-run
     const t = Math.min(1, (now - t0) / dur), e = t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
     const pt = tp.getPointAtLength(len * e);
     const hop = Math.abs(Math.sin(e * Math.PI * Math.max(2, Math.round(dist / 40)))) * vb.w * .008;
@@ -287,7 +289,7 @@ function runDog(to, done) {
 }
 
 // ---- game ----
-let queue = [], qi = 0, tries = 0, firstTry = 0, t0 = 0, playing = false, timerRAF = 0, busy = false;
+let queue = [], qi = 0, tries = 0, firstTry = 0, t0 = 0, playing = false, timerRAF = 0, busy = false, round = 0;
 const bestKey = () => `korvtour-best-${region}-${countOpt}`;
 function showSetupBest() {
   const b = JSON.parse(localStorage.getItem(bestKey()) || 'null');
@@ -297,10 +299,10 @@ function start() {
   const pool = MAP.countries.map((c, i) => i).filter(i => inRegion(MAP.countries[i]));
   pool.sort(() => Math.random() - .5);
   queue = countOpt === 'all' ? pool : pool.slice(0, 10);
-  qi = 0; firstTry = 0; tries = 0; busy = false;
+  qi = 0; firstTry = 0; tries = 0; busy = false; round++; clearTimeout(timerRAF);
   markRegion(); trailG.innerHTML = '';
   $('setup').hidden = $('end').hidden = true;
-  $('prompt').hidden = $('stats').hidden = $('skip').hidden = false;
+  $('prompt').hidden = $('stats').hidden = $('skip').hidden = $('restart').hidden = false;
   fitView();
   const v = MAP.views[region]; dog.face = 1; placeDog(v[0] + v[2] / 2, v[1] + v[3] / 2);
   t0 = performance.now(); playing = true; ask(); tickTimer();
@@ -351,7 +353,7 @@ $('skip').onclick = () => {
 function finish() {
   playing = false; clearTimeout(timerRAF);
   const secs = Math.round((performance.now() - t0) / 1000), pct = Math.round(firstTry / queue.length * 100);
-  $('prompt').hidden = $('stats').hidden = $('skip').hidden = true;
+  $('prompt').hidden = $('stats').hidden = $('skip').hidden = $('restart').hidden = true;
   const prev = JSON.parse(localStorage.getItem(bestKey()) || 'null');
   const record = !prev || pct > prev.pct || (pct === prev.pct && secs < prev.time);
   if (record) localStorage.setItem(bestKey(), JSON.stringify({ pct, time: secs }));
@@ -374,6 +376,7 @@ Lang.onChange(() => {
 });
 $('start').onclick = start;
 $('again').onclick = start;
+$('restart').onclick = () => { if (playing) start(); };
 $('change').onclick = () => { $('end').hidden = true; $('setup').hidden = false; showSetupBest(); };
 
 let ac;

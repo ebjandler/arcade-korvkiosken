@@ -27,6 +27,12 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .big{font-size:44px;color:var(--gold);margin:10px 0}
 button.go{font:inherit;font-size:12px;padding:14px 18px;border:0;background:var(--gold);color:var(--dark);cursor:pointer;box-shadow:4px 4px 0 #6a3a14}
 button.go:active{transform:translate(3px,3px);box-shadow:1px 1px 0 #6a3a14}
+.mode{display:flex;justify-content:center;margin:0 0 20px}
+.mode button{font:inherit;font-size:11px;padding:10px 14px;min-height:40px;border:2px solid var(--gold);background:transparent;color:var(--gold);cursor:pointer}
+.mode button+button{border-left:0}
+.mode button[aria-pressed="true"]{background:var(--gold);color:var(--dark)}
+.mode button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+html:lang(sv) .mode button{font-size:16px;padding:7px 14px}
 [hidden]{display:none!important}
 /* Press Start 2P draws Å without its ring and Ä/Ö too small, so Swedish uses Tiny5 (renders smaller, hence ~1.5x sizes) */
 html:lang(sv) body,html:lang(sv) button{font-family:Tiny5,"Press Start 2P",ui-monospace,monospace}
@@ -49,6 +55,7 @@ html:lang(sv) button.go{font-size:18px;padding:11px 18px}
 <div class="overlay" id="menu"><div class="card">
   <h1>KORV<br>CROSSING</h1>
   <p data-i18n-html="intro">Help the sausage dog cross the farm.<br>Watch out for tractors!<br><br>ARROWS / WASD to hop<br>or swipe and tap on mobile</p>
+  <div class="mode" role="group" aria-label="Difficulty" data-i18n-aria="modeAria"><button type="button" data-mode="easy" data-i18n="easy">EASY</button><button type="button" data-mode="hard" data-i18n="hard">HARD</button></div>
   <button class="go" id="startBtn" data-i18n="start">PRESS START</button>
 </div></div>
 
@@ -56,6 +63,7 @@ html:lang(sv) button.go{font-size:18px;padding:11px 18px}
   <h1 id="why">SQUISHED!</h1>
   <div class="big" id="final">0</div>
   <p id="bestLine"></p>
+  <div class="mode" role="group" aria-label="Difficulty" data-i18n-aria="modeAria"><button type="button" data-mode="easy" data-i18n="easy">EASY</button><button type="button" data-mode="hard" data-i18n="hard">HARD</button></div>
   <button class="go" id="againBtn" data-i18n="again">TRY AGAIN</button>
 </div></div>
 
@@ -66,13 +74,15 @@ Lang.init({
     title: 'Korv Crossing', home: '◀ ARCADE',
     intro: 'Help the sausage dog cross the farm.<br>Watch out for tractors!<br><br>ARROWS / WASD to hop<br>or swipe and tap on mobile',
     start: 'PRESS START', again: 'TRY AGAIN',
-    squished: 'SQUISHED!', slow: 'TOO SLOW!', newBest: '★ NEW BEST! ★', best: 'BEST {n}'
+    squished: 'SQUISHED!', slow: 'TOO SLOW!', newBest: '★ NEW BEST! ★', best: 'BEST {n}',
+    easy: 'EASY', hard: 'HARD', modeAria: 'Difficulty'
   },
   sv: {
     title: 'Korv Crossing', home: '◀ ARKADEN',
     intro: 'Hjälp Korv över gården.<br>Akta dig för traktorerna!<br><br>PILAR / WASD för att hoppa<br>eller svep och tryck på mobilen',
     start: 'STARTA', again: 'FÖRSÖK IGEN',
-    squished: 'MOSAD!', slow: 'FÖR LÅNGSAM!', newBest: '★ NYTT REKORD! ★', best: 'REKORD {n}'
+    squished: 'MOSAD!', slow: 'FÖR LÅNGSAM!', newBest: '★ NYTT REKORD! ★', best: 'REKORD {n}',
+    easy: 'LÄTT', hard: 'SVÅR', modeAria: 'Svårighetsgrad'
   }
 });
 document.getElementById('topbar').appendChild(Lang.toggle());
@@ -99,7 +109,21 @@ const mod = (a, n) => ((a % n) + n) % n;
 
 // ---------- world ----------
 let rows, camY, player, state = 'menu', score, maxRow, started, deathT, deathWhy, puffs;
-let best = +localStorage.getItem('korvcrossing-best') || 0;
+// Difficulty: hard is the original speed; easy has slower tractors and a slower-creeping camera. Each has its own best.
+let mode = 'hard';
+try { if (localStorage.getItem('korvcrossing-mode') === 'easy') mode = 'easy'; } catch (e) {}
+const PACE = { hard: 1, easy: .7 };
+const bestKey = () => mode === 'hard' ? 'korvcrossing-best' : 'korvcrossing-best-easy';
+let best = 0;
+function setMode(m) {
+  mode = m;
+  try { localStorage.setItem('korvcrossing-mode', m); } catch (e) {}
+  try { best = +localStorage.getItem(bestKey()) || 0; } catch (e) { best = 0; }
+  document.querySelectorAll('.mode button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === m));
+  $('best').textContent = Lang.t('best', { n: best });
+  if (state === 'over') { lastWasBest = false; $('bestLine').textContent = Lang.t('best', { n: best }); }
+}
+document.querySelectorAll('.mode button').forEach(b => b.addEventListener('click', () => { if (state !== 'play') setMode(b.dataset.mode); }));
 
 function difficulty(r) { return Math.min(1, r / 150); }
 
@@ -190,6 +214,7 @@ function move(dir) {
 
 const KEYS = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
 addEventListener('keydown', e => {
+  if (e.target.closest && e.target.closest('.mode, button.go') && (e.code === 'Space' || e.code === 'Enter')) return; // let the button do its own thing
   if (KEYS[e.code]) { e.preventDefault(); if (!e.repeat) move(KEYS[e.code]); }
   else if ((e.code === 'Space' || e.code === 'Enter') && state !== 'play') { e.preventDefault(); if (state === 'over' && deathT > .6) start(); else if (state === 'menu') start(); }
 });
@@ -220,7 +245,7 @@ function showOver() {
   state = 'over';
   $('final').textContent = score;
   lastWasBest = score > best;
-  if (lastWasBest) { best = score; localStorage.setItem('korvcrossing-best', best); }
+  if (lastWasBest) { best = score; try { localStorage.setItem(bestKey(), best); } catch (e) {} }
   renderTexts();
   $('over').hidden = false;
 }
@@ -234,7 +259,7 @@ Lang.onChange(renderTexts);
 
 // ---------- update ----------
 function update(dt) {
-  for (const row of rows) if (row.type === 'road') row.off += row.speed * row.dir * dt;
+  for (const row of rows) if (row.type === 'road') row.off += row.speed * row.dir * dt * PACE[mode];
 
   if (state === 'dead') { deathT += dt; if (deathT > .8) showOver(); return; }
   if (state === 'over') { deathT += dt; return; }
@@ -247,7 +272,7 @@ function update(dt) {
   // camera follows the dog and slowly creeps forward once you've started
   const target = p.r - 3;
   if (target > camY) camY += (target - camY) * Math.min(1, dt * 5);
-  if (started) camY += (.18 + .45 * difficulty(p.r)) * dt;
+  if (started) camY += (.18 + .45 * difficulty(p.r)) * dt * PACE[mode];
   ensureRows(Math.ceil(camY + H / T) + 4);
 
   if (p.r < camY - .6) return die('slow');
@@ -394,6 +419,7 @@ function draw(dt) {
   drawDog();
 }
 
+setMode(mode);
 reset();
 let last = performance.now();
 function frame(now) {

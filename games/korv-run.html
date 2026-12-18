@@ -62,6 +62,12 @@ html:lang(sv) .hud{font-size:clamp(13px,3.9cqw,33px)}
 html:lang(sv) #mute{font-size:clamp(13px,3.3cqw,27px)}
 html:lang(sv) .box{font-size:clamp(13px,3.9cqw,33px);line-height:1.6}
 html:lang(sv) .help{font-size:15px;line-height:1.8}
+.mode{pointer-events:auto;display:inline-flex;margin-top:1.4cqw;box-shadow:0 0 0 .4cqw var(--dark);border-radius:.6cqw;overflow:hidden}
+.mode button{font:inherit;font-size:inherit;border:0;background:#f8f8f0;color:var(--dark);padding:.8cqw 2.4cqw;min-height:36px;cursor:pointer}
+.mode button[aria-pressed="true"]{background:var(--dark);color:#f8f8f0}
+.mode button:focus-visible{outline:3px solid #f0c060;outline-offset:-3px}
+.over .mode{margin:0;font-size:clamp(9px,2.4cqw,20px)}
+html:lang(sv) .over .mode{font-size:clamp(13px,3.6cqw,30px)}
 @media(prefers-reduced-motion:reduce){.arrow,.hud.blink{animation:none}}
 </style>
 </head>
@@ -76,10 +82,12 @@ html:lang(sv) .help{font-size:15px;line-height:1.8}
     <div class="over" id="over" hidden>
       <h2 data-i18n="gameOver">GAME OVER</h2>
       <button id="restart" aria-label="Restart" data-i18n-aria="restartAria"><svg id="restartIcon" aria-hidden="true"></svg></button>
+      <div class="mode" role="group" aria-label="Difficulty" data-i18n-aria="modeAria"><button type="button" data-mode="easy" data-i18n="easy">EASY</button><button type="button" data-mode="hard" data-i18n="hard">HARD</button></div>
     </div>
     <div class="box" id="box">
       <p id="l1" data-i18n="intro">A long stony path appeared! KORV wants to run!</p>
       <p><span id="l2" data-i18n="start">Press SPACE or TAP to start</span><span class="arrow">▼</span></p>
+      <div class="mode" role="group" aria-label="Difficulty" data-i18n-aria="modeAria"><button type="button" data-mode="easy" data-i18n="easy">EASY</button><button type="button" data-mode="hard" data-i18n="hard">HARD</button></div>
     </div>
   </div></div>
   <p class="help" data-i18n="help">Space, ↑ or tap to jump. Hold for a higher leap. M mutes.</p>
@@ -89,10 +97,10 @@ html:lang(sv) .help{font-size:15px;line-height:1.8}
 Lang.init({
   en: { title: 'Korv Run', home: '◀ ARCADE', muteAria: 'Toggle sound', gameOver: 'GAME OVER', restartAria: 'Restart',
     intro: 'A long stony path appeared! KORV wants to run!', start: 'Press SPACE or TAP to start',
-    help: 'Space, ↑ or tap to jump. Hold for a higher leap. M mutes.', hi: 'HI', soundOn: '♪ ON', soundOff: '♪ OFF' },
+    help: 'Space, ↑ or tap to jump. Hold for a higher leap. M mutes.', hi: 'HI', easy: 'EASY', hard: 'HARD', modeAria: 'Difficulty', soundOn: '♪ ON', soundOff: '♪ OFF' },
   sv: { title: 'Korv Run', home: '◀ ARKADEN', muteAria: 'Ljud av/på', gameOver: 'GAME OVER', restartAria: 'Spela igen',
     intro: 'En lång stenig stig dök upp! Korv vill springa!', start: 'Tryck på MELLANSLAG eller skärmen för att börja',
-    help: 'Mellanslag, ↑ eller tryck för att hoppa. Håll in för ett högre hopp. M stänger av ljudet.', hi: 'BÄST', soundOn: '♪ på', soundOff: '♪ av' }
+    help: 'Mellanslag, ↑ eller tryck för att hoppa. Håll in för ett högre hopp. M stänger av ljudet.', hi: 'BÄST', easy: 'LÄTT', hard: 'SVÅR', modeAria: 'Svårighetsgrad', soundOn: '♪ på', soundOff: '♪ av' }
 });
 document.getElementById('langSlot').appendChild(Lang.toggle());
 </script>
@@ -186,16 +194,27 @@ function beep(f1,f2,dur,vol=.05){
 }
 function chime(){beep(660,660,.08);setTimeout(()=>beep(990,990,.12),90)}
 
-let hi=0;try{hi=+localStorage.getItem('korvrun-hi')||0}catch(e){}
+// Difficulty: hard is the original speed, easy runs slower. Each has its own high score.
+let mode='hard';try{if(localStorage.getItem('korvrun-mode')==='easy')mode='easy'}catch(e){}
+const MODES={hard:{start:1.8,ramp:.0011,max:4.6},easy:{start:1.35,ramp:.0008,max:3.4}};
+const hiKey=()=>mode==='hard'?'korvrun-hi':'korvrun-hi-easy';
+let hi=0;
 const pad=n=>String(n).padStart(5,'0');
-hiEl.textContent=Lang.t('hi')+' '+pad(hi);
+function loadHi(){try{hi=+localStorage.getItem(hiKey())||0}catch(e){hi=0}hiEl.textContent=Lang.t('hi')+' '+pad(hi)}
+function setMode(m){
+  mode=m;try{localStorage.setItem('korvrun-mode',m)}catch(e){}
+  document.querySelectorAll('.mode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===m));
+  loadHi();
+}
+document.querySelectorAll('.mode button').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();if(state!=='run')setMode(b.dataset.mode)}));
+setMode(mode);
 
 const dog={y:GY-11,vy:0,ground:true};
 let bones=[],pops=[],nextBone=0,bonus=0,night=0,state='ready',speed,dist,score,obs,nextGap,milestone,anim=0,overAt=0;
 const off={ground:0,tree:0,hill:0,cloud:0};
 
 function reset(){
-  speed=1.8;dist=0;score=0;obs=[];nextGap=140;milestone=100;
+  speed=MODES[mode].start;dist=0;score=0;obs=[];nextGap=140;milestone=100;
   bones=[];pops=[];nextBone=rnd(260,420);bonus=0;
   dog.y=GY-11;dog.vy=0;dog.ground=true;scEl.textContent=pad(0);
 }
@@ -224,7 +243,7 @@ function spawn(){
 
 function die(){
   state='over';overAt=performance.now();beep(420,70,.5,.06);
-  if(score>hi){hi=score;hiEl.textContent=Lang.t('hi')+' '+pad(hi);try{localStorage.setItem('korvrun-hi',hi)}catch(e){}}
+  if(score>hi){hi=score;hiEl.textContent=Lang.t('hi')+' '+pad(hi);try{localStorage.setItem(hiKey(),hi)}catch(e){}}
   overEl.hidden=false;
 }
 
@@ -232,7 +251,7 @@ function update(k){
   const target=Math.floor((score||0)/700)%2;
   night+=Math.sign(target-night)*Math.min(Math.abs(target-night),.012*k);
   if(state!=='run')return;
-  speed=Math.min(4.6,speed+.0011*k);
+  speed=Math.min(MODES[mode].max,speed+MODES[mode].ramp*k);
   const dx=speed*k;
   dist+=dx;off.ground+=dx;off.tree+=dx*.45;off.hill+=dx*.22;off.cloud+=dx*.08;anim+=k*speed;
   dog.vy+=.19*k;dog.y+=dog.vy*k;
@@ -316,10 +335,11 @@ const JUMP=['Space','ArrowUp','KeyW'];
 addEventListener('keydown',e=>{
   if(e.code==='KeyM'){toggleMute();return}
   if(!JUMP.includes(e.code))return;
+  if(e.target.closest&&e.target.closest('.mode,#restart')&&e.code==='Space')return;
   e.preventDefault();if(!e.repeat)press();
 });
 addEventListener('keyup',e=>{if(JUMP.includes(e.code))release()});
-document.addEventListener('pointerdown',e=>{if(e.target.closest('#mute,.home,.lang-toggle'))return;e.preventDefault();press()});
+document.addEventListener('pointerdown',e=>{if(e.target.closest('#mute,.home,.lang-toggle,.mode'))return;e.preventDefault();press()});
 document.addEventListener('pointerup',release);
 document.addEventListener('pointercancel',release);
 function toggleMute(){muted=!muted;muteBtn.textContent=Lang.t(muted?'soundOff':'soundOn')}

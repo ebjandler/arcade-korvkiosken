@@ -22,6 +22,8 @@ The whole arcade is in **English and Swedish**. Use the EN | SV switch on any pa
 | 💩 [Poop Patrol](games/poop-patrol.html) | Korv is out for a walk in the park and keeps pooping. Bag it (up to 3 at a time) and take it to a bin; bigger loads score more. If 6 poops are lying around at once, it's too stinky! | Arrow keys / WASD, swipe, or the on-screen d-pad on phones. |
 | 🐾 [Sneaky Paws](games/sneaky-paws.html) | Tiptoe up the garden path to Korv. When his ear pops up, freeze! If he catches you moving he barks and you slide back. Faster turns and fake-outs every level. | Hold the screen, Space or → to sneak; let go to freeze. M mutes. |
 | 🦴 [Bark Duty](games/bark-duty.html) | The other side of Sneaky Paws: critters sneak in from both sides to steal Korv's bones. Tap a side to bark that way; squirrels and crows need one bark, hedgehogs two, cats three, the raccoon five. Bark at a thief to get the bone back. Lose all 3 bones and it's over. | Tap the left or right half of the screen, or ← / →. M mutes. |
+| 🏠 [Kennel Tower](games/kennel-tower.html) | Korv rides in on a dog house carried by balloons; drop it onto the tower. Houses can stick out, but if the weight above any level hangs past its edge, that part topples. Off-centre towers wobble; balance them with the next house. | Tap/click, Space or ↓ to drop. M mutes. |
+| 🦴 [Bone Buffet](games/bone-buffet.html) | Korv runs through a meadow full of bones. Move up and down to gobble them; gold bones are worth 5. Chocolate is bad for dogs: eat 3 and it's over. Korv gets longer every 10 bones. | Drag up/down on the screen, or ↑ / ↓ (W / S). M mutes. |
 
 ## Play locally
 
@@ -45,6 +47,8 @@ games/
   poop-patrol.html
   sneaky-paws.html
   bark-duty.html
+  kennel-tower.html
+  bone-buffet.html
 favicon.svg         the 8-bit sausage tab icon
 assets/             pixel-art icons for the game cards
 ```
